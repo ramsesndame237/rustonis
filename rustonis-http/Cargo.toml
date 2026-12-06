@@ -2,22 +2,26 @@
 name = "rustonis-http"
 version = "0.1.0"
 edition = "2021"
+description = "Rustonis HTTP layer: HttpContext, router, middleware and server on hyper + tokio"
 
 [lib]
 name = "rustonis_http"
 path = "src/lib.rs"
 
 [dependencies]
+rustonis-core = { path = "../rustonis-core" }
 anyhow = "1.0"
-axum = "0.8"
-tokio = { version = "1", features = ["net", "rt-multi-thread", "macros"] }
-tower = { version = "0.5" }
-tower-http = { version = "0.6", features = ["trace", "cors"] }
+bytes = "1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["server", "http1", "http2"] }
+hyper-util = { version = "0.1", features = ["server-auto", "server-graceful", "tokio"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-http = "1"
+serde_urlencoded = "0.7"
+tokio = { version = "1", features = ["net", "rt-multi-thread", "macros", "signal", "time"] }
 tracing = "0.1"
 
 [dev-dependencies]
-tower = { version = "0.5", features = ["util"] }
 tokio = { version = "1", features = ["full"] }
