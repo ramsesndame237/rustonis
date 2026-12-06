@@ -199,6 +199,40 @@ WebSocket (RFC 6455 : masquage, fragmentation, validation UTF-8, fermeture), on 
 `tokio-tungstenite`, pour la même raison que hyper : c'est du parsing de protocole
 sensible. L'API publique (`WsHandler`, `WsHub`, `WsContext`) reste celle de `rustonis-ws`.
 
+### 8. Emprunts à NestJS
+
+NestJS a la meilleure *structure du cycle de requête* de l'écosystème Node : chaque
+étape a un rôle unique (middleware, guard, interceptor, pipe, handler, exception filter).
+On en reprend l'esprit, adapté à Rust (pas de réflexion à l'exécution, pas de décorateurs
+TypeScript).
+
+**Pipeline d'une requête Rustonis :**
+
+```
+Middlewares globaux ─► routage ─► middlewares de groupe/route ─► Guards ─► Handler
+        │                                                                     │
+        └──────────────── toute erreur ─► ExceptionHandler ─► Response ◄──────┘
+```
+
+| Concept NestJS | Décision | Équivalent Rustonis |
+|---|---|---|
+| **Guards** (`CanActivate`) | ✅ Adopté | Trait `Guard` : `async fn check(&self, ctx: &HttpContext) -> Result<(), AppError>`. Autorise ou refuse, ne touche pas à la réponse. Plus lisible qu'un middleware pour l'autorisation. |
+| **Métadonnées de route** (`SetMetadata` + `Reflector`) | ✅ Adopté | `.meta(Roles(["admin"]))` sur une route ou un groupe, lu par `ctx.route().meta::<Roles>()`. Typé, sans chaîne magique. |
+| **Exception filters** | ✅ Adopté | Un `ExceptionHandler` global (comme `app/exceptions/handler` d'AdonisJS) : convertit toute erreur en réponse, journalise les 5xx. Personnalisable dans `start/kernel.rs`. |
+| **Codes d'erreur lisibles par machine** | ✅ Adopté | `AppError` porte un `code` stable (`E_ROUTE_NOT_FOUND`, `E_VALIDATION_FAILURE`…), convention déjà utilisée par AdonisJS. |
+| **Détection des routes dupliquées / masquées** | ✅ Déjà prévu | Conflits détectés au démarrage (§3). |
+| **Pipes** (validation / transformation) | ✅ Sous forme explicite | `ctx.validate::<T>()` et `ctx.param::<T>()` : la transformation est un appel visible, pas une annotation. |
+| **Interceptors** | ❌ Fusionné | Un middleware entoure déjà le handler (avant / après) ; un second concept ajouterait de la complexité sans capacité nouvelle. |
+| **Controllers à décorateurs** (`@Controller`, `@Get`) | 🕒 Plus tard | Macros `#[controller("/users")]` + `#[get("/{id}")]`, montées par `router.controller::<UsersController>()`. `start/routes.rs` reste la voie principale (HTTP-010). |
+| **Providers à portée requête** (`Scope.REQUEST`) | 🕒 Plus tard | `container.bind_scoped::<T>()`, une instance par `HttpContext` (IOC-008). |
+| **Hooks de cycle de vie** (`onModuleDestroy`, `beforeApplicationShutdown`) | 🕒 Plus tard | `ServiceProvider::shutdown()` appelé pendant l'arrêt propre (IOC-009). |
+| **Override de providers en test** (`Test.createTestingModule`) | 🕒 Plus tard | `TestClient` avec container surchargeable (TEST-001). |
+| **OpenAPI généré** (`@nestjs/swagger`) | 🕒 Plus tard | Spécification générée depuis les routes et les types validés (OPENAPI-001), base du générateur de client TypeScript (CLIENT-001). |
+| **Observabilité branchée sur le cycle de vie** (`@nestjs/observe`, v12) | 🕒 Plus tard | Spans nommés par route et contrôleur, le routeur connaissant le motif de la route (OBS-001). |
+| **`nest g resource`** | 🕒 Plus tard | `rustonis make resource <Name>` : contrôleur, service, validator, model, test. |
+| **Modules** (`@Module` imports / exports) | ❌ Rejeté | Les `ServiceProvider` d'AdonisJS et la visibilité des modules Rust couvrent le besoin, sans une seconde hiérarchie à apprendre. |
+| **DI par réflexion** (`@Injectable`, types à l'exécution) | ❌ Impossible en Rust | Résolution explicite `ctx.make::<T>()`, puis macro `#[inject]` à la compilation (IOC-006). |
+
 ---
 
 ## Conséquences
@@ -228,8 +262,8 @@ ne dépend aujourd'hui de `rustonis-http`, on peut donc les migrer une par une.
 | # | PR | Contenu |
 |---|---|---|
 | 1 | Cet ADR | Validation de la conception |
-| 2 | `rustonis-http` : cœur | `HttpContext`, `IntoResponse`, `Handler`, routeur, serveur hyper, `AppError` / `JsonResponse` / `NoContent`, `TestClient`. Axum retiré de cette crate. |
-| 3 | `rustonis-http` : middlewares | Chaîne de middlewares (global / groupe / route), log, CORS, rate limit corrigé, limite de corps, timeout |
+| 2 | `rustonis-http` : cœur | `HttpContext`, `IntoResponse`, `Handler`, routeur, chaîne de middlewares, serveur hyper, `AppError` / `JsonResponse` / `NoContent`, rate limiter corrigé, `TestClient`. Axum et Tower retirés de cette crate. |
+| 3 | `rustonis-http` : pipeline | Guards, métadonnées de route, `ExceptionHandler`, codes d'erreur ; middlewares fournis : log, CORS, limite de corps, timeout |
 | 4 | validator, auth, views | `ValidateExt`, `AuthExt` + middleware `auth("api")` (livre AUTH-005), `HtmlResponse` |
 | 5 | `rustonis-ws` | Upgrade via hyper + `tokio-tungstenite` |
 | 6 | CLI | Templates `rustonis new` et `make controller` au format `HttpContext`, projet généré dépendant de Rustonis (CLI-004) |
