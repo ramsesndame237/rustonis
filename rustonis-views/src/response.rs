@@ -1,11 +1,11 @@
-//! Axum response types for rendered HTML.
+//! Response type for rendered HTML.
 
-use axum::response::{IntoResponse, Response};
-use http::StatusCode;
+use http::{header, HeaderValue, StatusCode};
+use rustonis_http::{body, IntoResponse, Response};
 
 // ─── HtmlResponse ─────────────────────────────────────────────────────────────
 
-/// An Axum [`IntoResponse`] that renders an HTML body with the correct
+/// A Rustonis [`IntoResponse`] that renders an HTML body with the correct
 /// `Content-Type: text/html; charset=utf-8` header.
 ///
 /// ```rust
@@ -13,7 +13,7 @@ use http::StatusCode;
 /// use http::StatusCode;
 ///
 /// let res = HtmlResponse::ok("<h1>Hello</h1>");
-/// // Use in an Axum handler: async fn handler() -> HtmlResponse { … }
+/// // Return it from a handler: async fn home(_ctx: HttpContext) -> HtmlResponse { … }
 /// ```
 pub struct HtmlResponse {
     html: String,
@@ -50,12 +50,13 @@ impl HtmlResponse {
 
 impl IntoResponse for HtmlResponse {
     fn into_response(self) -> Response {
-        (
-            self.status,
-            [("content-type", "text/html; charset=utf-8")],
-            self.html,
-        )
-            .into_response()
+        let mut res = Response::new(body::full(self.html));
+        *res.status_mut() = self.status;
+        res.headers_mut().insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/html; charset=utf-8"),
+        );
+        res
     }
 }
 

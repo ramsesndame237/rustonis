@@ -37,9 +37,12 @@ pub fn execute_validator(name: &str) -> Result<()> {
     println!("👉 Utilisation dans un controller :");
     println!();
     println!("   use crate::app::validators::{file_stem}_validator::{struct_name};");
-    println!("   use rustonis_validator::Valid;");
+    println!("   use rustonis_validator::ValidateExt;");
     println!();
-    println!("   pub async fn create(Valid(input): Valid<{struct_name}>) -> impl IntoResponse {{");
+    println!("   pub async fn store(mut ctx: HttpContext) -> Result<JsonResponse<_>, AppError> {{");
+    println!(
+        "       let input = ctx.validate::<{struct_name}>().await?; // 400 / 422 automatiques"
+    );
     println!("       // input est garanti valide");
     println!("   }}");
 

@@ -8,10 +8,9 @@ name = "rustonis_views"
 path = "src/lib.rs"
 
 [dependencies]
-axum        = { version = "0.8", default-features = false }
+rustonis-http = { path = "../rustonis-http" }
 http        = "1"
 serde       = { version = "1", features = ["derive"] }
-serde_json  = "1"
 tera        = "1"
 thiserror   = "1"
 
