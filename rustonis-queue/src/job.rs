@@ -65,29 +65,29 @@ pub trait Job: Send + Sync + 'static {
 
 /// Internal wrapper stored in the queue.
 pub(crate) struct QueuedJob {
-    pub id:       JobId,
-    pub job:      Box<dyn Job>,
+    pub id: JobId,
+    pub job: Box<dyn Job>,
     pub attempts: u32,
     /// Monotonic instant at which this job becomes eligible for processing.
-    pub run_at:   tokio::time::Instant,
+    pub run_at: tokio::time::Instant,
 }
 
 impl QueuedJob {
     pub(crate) fn new(job: Box<dyn Job>) -> Self {
         Self {
-            id:       JobId::new(),
+            id: JobId::new(),
             job,
             attempts: 0,
-            run_at:   tokio::time::Instant::now(),
+            run_at: tokio::time::Instant::now(),
         }
     }
 
     pub(crate) fn new_delayed(job: Box<dyn Job>, delay: Duration) -> Self {
         Self {
-            id:       JobId::new(),
+            id: JobId::new(),
             job,
             attempts: 0,
-            run_at:   tokio::time::Instant::now() + delay,
+            run_at: tokio::time::Instant::now() + delay,
         }
     }
 

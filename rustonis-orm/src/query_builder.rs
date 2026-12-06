@@ -8,13 +8,13 @@ use crate::{error::OrmError, model::Model, value::OrmValue};
 ///
 /// Created via `Model::query()`.  Consumed on execution.
 pub struct QueryBuilder<M: Model> {
-    table:      &'static str,
+    table: &'static str,
     conditions: Vec<String>,
-    bindings:   Vec<OrmValue>,
-    order:      Option<String>,
-    limit_val:  Option<i64>,
+    bindings: Vec<OrmValue>,
+    order: Option<String>,
+    limit_val: Option<i64>,
     offset_val: Option<i64>,
-    _m:         PhantomData<M>,
+    _m: PhantomData<M>,
 }
 
 impl<M: Model> QueryBuilder<M> {
@@ -22,11 +22,11 @@ impl<M: Model> QueryBuilder<M> {
         Self {
             table,
             conditions: Vec::new(),
-            bindings:   Vec::new(),
-            order:      None,
-            limit_val:  None,
+            bindings: Vec::new(),
+            order: None,
+            limit_val: None,
             offset_val: None,
-            _m:         PhantomData,
+            _m: PhantomData,
         }
     }
 
@@ -200,11 +200,11 @@ where
     M: for<'r> FromRow<'r, sqlx::any::AnyRow> + Send + Unpin,
 {
     match v {
-        OrmValue::Int(n)   => q.bind(*n),
+        OrmValue::Int(n) => q.bind(*n),
         OrmValue::Float(f) => q.bind(*f),
-        OrmValue::Text(s)  => q.bind(s.as_str()),
-        OrmValue::Bool(b)  => q.bind(*b),
-        OrmValue::Null     => q.bind(Option::<String>::None),
+        OrmValue::Text(s) => q.bind(s.as_str()),
+        OrmValue::Bool(b) => q.bind(*b),
+        OrmValue::Null => q.bind(Option::<String>::None),
     }
 }
 
@@ -213,11 +213,11 @@ pub(crate) fn bind_orm_value_tuple<'q>(
     v: &'q OrmValue,
 ) -> sqlx::query::QueryAs<'q, sqlx::Any, (i64,), sqlx::any::AnyArguments<'q>> {
     match v {
-        OrmValue::Int(n)   => q.bind(*n),
+        OrmValue::Int(n) => q.bind(*n),
         OrmValue::Float(f) => q.bind(*f),
-        OrmValue::Text(s)  => q.bind(s.as_str()),
-        OrmValue::Bool(b)  => q.bind(*b),
-        OrmValue::Null     => q.bind(Option::<String>::None),
+        OrmValue::Text(s) => q.bind(s.as_str()),
+        OrmValue::Bool(b) => q.bind(*b),
+        OrmValue::Null => q.bind(Option::<String>::None),
     }
 }
 
@@ -226,10 +226,10 @@ pub(crate) fn bind_orm_value_query<'q>(
     v: &'q OrmValue,
 ) -> sqlx::query::Query<'q, sqlx::Any, sqlx::any::AnyArguments<'q>> {
     match v {
-        OrmValue::Int(n)   => q.bind(*n),
+        OrmValue::Int(n) => q.bind(*n),
         OrmValue::Float(f) => q.bind(*f),
-        OrmValue::Text(s)  => q.bind(s.as_str()),
-        OrmValue::Bool(b)  => q.bind(*b),
-        OrmValue::Null     => q.bind(Option::<String>::None),
+        OrmValue::Text(s) => q.bind(s.as_str()),
+        OrmValue::Bool(b) => q.bind(*b),
+        OrmValue::Null => q.bind(Option::<String>::None),
     }
 }

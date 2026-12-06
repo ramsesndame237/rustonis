@@ -58,7 +58,7 @@ pub use router::{make_ws_handler, upgrade, ws_route_handler, WsRouteState};
 /// Convenience re-export for `use rustonis_ws::prelude::*`.
 pub mod prelude {
     pub use crate::{
-        ConnId, Hub, WsContext, WsError, WsHandler, WsHub, WsMessage, WsSender,
-        make_ws_handler, ws_route_handler, WsRouteState,
+        make_ws_handler, ws_route_handler, ConnId, Hub, WsContext, WsError, WsHandler, WsHub,
+        WsMessage, WsRouteState, WsSender,
     };
 }

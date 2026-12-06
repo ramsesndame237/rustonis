@@ -26,7 +26,7 @@ use crate::InMemoryQueue;
 /// # }
 /// ```
 pub struct Worker {
-    queue:       Arc<InMemoryQueue>,
+    queue: Arc<InMemoryQueue>,
     queue_names: Vec<String>,
     concurrency: usize,
 }
@@ -56,15 +56,16 @@ impl Worker {
     /// Start the worker event-loop.  Runs indefinitely; typically called in a
     /// `tokio::spawn` or as the last expression in `main`.
     pub async fn run(self) {
-        let worker    = Arc::new(self);
+        let worker = Arc::new(self);
         let semaphore = Arc::new(Semaphore::new(worker.concurrency));
-        let notify    = worker.queue.notify();
+        let notify = worker.queue.notify();
 
         loop {
             match worker.queue.pop(&worker.queue_names).await {
                 Some(queued) => {
                     // Block until a concurrency slot is free
-                    let permit = semaphore.clone()
+                    let permit = semaphore
+                        .clone()
                         .acquire_owned()
                         .await
                         .expect("semaphore unexpectedly closed");
@@ -99,11 +100,15 @@ impl Worker {
             Err(e) => {
                 if queued.attempts < queued.job.max_attempts() {
                     // Exponential back-off: 2^attempts seconds (capped at 512 s)
-                    let secs  = 2u64.pow(queued.attempts.min(9));
+                    let secs = 2u64.pow(queued.attempts.min(9));
                     let delay = Duration::from_secs(secs);
                     eprintln!(
                         "[rustonis-queue] {} failed (attempt {}/{}): {} — retrying in {:?}",
-                        queued.id, queued.attempts, queued.job.max_attempts(), e, delay
+                        queued.id,
+                        queued.attempts,
+                        queued.job.max_attempts(),
+                        e,
+                        delay
                     );
                     self.queue.requeue(queued, delay).await;
                 } else {

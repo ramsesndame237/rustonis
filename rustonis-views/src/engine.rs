@@ -33,7 +33,9 @@ pub struct ViewEngine {
 
 impl Default for ViewEngine {
     fn default() -> Self {
-        Self { tera: Tera::default() }
+        Self {
+            tera: Tera::default(),
+        }
     }
 }
 
@@ -56,7 +58,11 @@ impl ViewEngine {
     }
 
     /// Render `template_name` with the provided context.
-    pub fn render<C: Serialize>(&self, template_name: &str, context: &C) -> Result<String, ViewError> {
+    pub fn render<C: Serialize>(
+        &self,
+        template_name: &str,
+        context: &C,
+    ) -> Result<String, ViewError> {
         let ctx = tera::Context::from_serialize(context)?;
         let html = self.tera.render(template_name, &ctx)?;
         Ok(html)
@@ -110,7 +116,9 @@ mod tests {
     #[test]
     fn test_render_simple_variable() {
         let engine = engine_with("hello.html", "Hello {{ name }}!");
-        let ctx = Ctx { name: "World".to_string() };
+        let ctx = Ctx {
+            name: "World".to_string(),
+        };
         let out = engine.render("hello.html", &ctx).unwrap();
         assert_eq!(out, "Hello World!");
     }
@@ -118,7 +126,9 @@ mod tests {
     #[test]
     fn test_render_unknown_template_returns_error() {
         let engine = ViewEngine::default();
-        let ctx = Ctx { name: "x".to_string() };
+        let ctx = Ctx {
+            name: "x".to_string(),
+        };
         let result = engine.render("missing.html", &ctx);
         assert!(result.is_err());
     }
@@ -129,7 +139,9 @@ mod tests {
         let engine = engine_with("cond.html", source);
 
         #[derive(Serialize)]
-        struct C { show: bool }
+        struct C {
+            show: bool,
+        }
 
         let out = engine.render("cond.html", &C { show: true }).unwrap();
         assert_eq!(out, "visible");
@@ -144,9 +156,18 @@ mod tests {
         let engine = engine_with("list.html", source);
 
         #[derive(Serialize)]
-        struct C { items: Vec<&'static str> }
+        struct C {
+            items: Vec<&'static str>,
+        }
 
-        let out = engine.render("list.html", &C { items: vec!["a", "b", "c"] }).unwrap();
+        let out = engine
+            .render(
+                "list.html",
+                &C {
+                    items: vec!["a", "b", "c"],
+                },
+            )
+            .unwrap();
         assert_eq!(out, "a,b,c,");
     }
 

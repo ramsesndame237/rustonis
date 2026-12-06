@@ -7,7 +7,7 @@ use anyhow::{Context, Result};
 pub fn execute_mailer(name: &str) -> Result<()> {
     let (struct_name, file_stem) = parse_name(name);
     let root = find_project_root()?;
-    let dir  = root.join("src").join("app").join("mailers");
+    let dir = root.join("src").join("app").join("mailers");
 
     fs::create_dir_all(&dir)
         .with_context(|| format!("Cannot create directory {}", dir.display()))?;
@@ -73,14 +73,18 @@ pub fn parse_name(raw: &str) -> (String, String) {
         .map(|w| {
             let mut c = w.chars();
             match c.next() {
-                None    => String::new(),
+                None => String::new(),
                 Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
             }
         })
         .collect();
 
-    let pascal  = format!("{}Mailer", words.join(""));
-    let snake   = words.iter().map(|w| w.to_lowercase()).collect::<Vec<_>>().join("_");
+    let pascal = format!("{}Mailer", words.join(""));
+    let snake = words
+        .iter()
+        .map(|w| w.to_lowercase())
+        .collect::<Vec<_>>()
+        .join("_");
 
     (pascal, snake)
 }

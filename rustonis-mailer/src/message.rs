@@ -15,19 +15,19 @@
 #[derive(Debug, Default, Clone)]
 pub struct MailMessage {
     /// Primary recipients.
-    pub to:        Vec<String>,
+    pub to: Vec<String>,
     /// Carbon-copy recipients.
-    pub cc:        Vec<String>,
+    pub cc: Vec<String>,
     /// Blind carbon-copy recipients.
-    pub bcc:       Vec<String>,
+    pub bcc: Vec<String>,
     /// Email subject line.
-    pub subject:   String,
+    pub subject: String,
     /// HTML body (rendered in email clients that support HTML).
     pub html_body: Option<String>,
     /// Plain-text body (fallback for email clients without HTML support).
     pub text_body: Option<String>,
     /// Optional Reply-To address.
-    pub reply_to:  Option<String>,
+    pub reply_to: Option<String>,
 }
 
 impl MailMessage {

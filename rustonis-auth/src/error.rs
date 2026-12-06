@@ -35,12 +35,15 @@ pub enum AuthError {
 impl IntoResponse for AuthError {
     fn into_response(self) -> Response {
         let (status, message) = match &self {
-            AuthError::MissingToken   => (StatusCode::UNAUTHORIZED,            self.to_string()),
-            AuthError::MalformedToken => (StatusCode::UNAUTHORIZED,            self.to_string()),
-            AuthError::InvalidToken(_)=> (StatusCode::UNAUTHORIZED,            "Invalid or expired token".to_string()),
-            AuthError::Config(_)      => (StatusCode::INTERNAL_SERVER_ERROR,   self.to_string()),
-            AuthError::Password(_)    => (StatusCode::INTERNAL_SERVER_ERROR,   self.to_string()),
-            AuthError::Forbidden      => (StatusCode::FORBIDDEN,               self.to_string()),
+            AuthError::MissingToken => (StatusCode::UNAUTHORIZED, self.to_string()),
+            AuthError::MalformedToken => (StatusCode::UNAUTHORIZED, self.to_string()),
+            AuthError::InvalidToken(_) => (
+                StatusCode::UNAUTHORIZED,
+                "Invalid or expired token".to_string(),
+            ),
+            AuthError::Config(_) => (StatusCode::INTERNAL_SERVER_ERROR, self.to_string()),
+            AuthError::Password(_) => (StatusCode::INTERNAL_SERVER_ERROR, self.to_string()),
+            AuthError::Forbidden => (StatusCode::FORBIDDEN, self.to_string()),
         };
 
         (status, Json(serde_json::json!({ "error": message }))).into_response()

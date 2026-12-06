@@ -1,7 +1,4 @@
-use std::{
-    fs,
-    path::Path,
-};
+use std::{fs, path::Path};
 
 use sqlx::AnyPool;
 
@@ -39,7 +36,9 @@ pub struct Migrator {
 
 impl Migrator {
     pub fn new(migrations_dir: impl Into<String>) -> Self {
-        Self { migrations_dir: migrations_dir.into() }
+        Self {
+            migrations_dir: migrations_dir.into(),
+        }
     }
 
     /// Default: `./database/migrations`
@@ -76,10 +75,7 @@ impl Migrator {
     }
 
     async fn current_batch(&self, pool: &AnyPool) -> Result<i64, OrmError> {
-        let sql = format!(
-            "SELECT COALESCE(MAX(batch), 0) FROM {}",
-            MIGRATIONS_TABLE
-        );
+        let sql = format!("SELECT COALESCE(MAX(batch), 0) FROM {}", MIGRATIONS_TABLE);
         let (n,): (i64,) = sqlx::query_as::<sqlx::Any, (i64,)>(&sql)
             .fetch_one(pool)
             .await
@@ -99,9 +95,7 @@ impl Migrator {
         let mut entries: Vec<_> = fs::read_dir(dir)
             .map_err(|e| OrmError::Migration(e.to_string()))?
             .filter_map(|e| e.ok())
-            .filter(|e| {
-                e.path().extension().and_then(|x| x.to_str()) == Some("sql")
-            })
+            .filter(|e| e.path().extension().and_then(|x| x.to_str()) == Some("sql"))
             .collect();
 
         entries.sort_by_key(|e| e.file_name());
@@ -122,14 +116,14 @@ impl Migrator {
                 )));
             }
 
-            let content = fs::read_to_string(&path)
-                .map_err(|e| OrmError::Migration(e.to_string()))?;
+            let content =
+                fs::read_to_string(&path).map_err(|e| OrmError::Migration(e.to_string()))?;
 
             let (up_sql, down_sql) = split_migration(&content);
 
             migrations.push(Migration {
                 timestamp: parts[0].to_string(),
-                name:      stem.clone(),
+                name: stem.clone(),
                 up_sql,
                 down_sql,
             });
@@ -144,8 +138,8 @@ impl Migrator {
     pub async fn run(&self, pool: &AnyPool) -> Result<usize, OrmError> {
         self.ensure_table(pool).await?;
         let applied = self.applied_names(pool).await?;
-        let batch   = self.current_batch(pool).await? + 1;
-        let files   = self.load_files()?;
+        let batch = self.current_batch(pool).await? + 1;
+        let files = self.load_files()?;
 
         let pending: Vec<_> = files
             .iter()
@@ -229,7 +223,9 @@ impl Migrator {
         // Rollback all batches
         loop {
             let n = self.rollback(pool).await?;
-            if n == 0 { break; }
+            if n == 0 {
+                break;
+            }
         }
         self.run(pool).await
     }
@@ -239,7 +235,7 @@ impl Migrator {
 
 fn split_migration(content: &str) -> (String, Option<String>) {
     if let Some(idx) = content.find("-- Down") {
-        let up   = content[..idx].trim().to_string();
+        let up = content[..idx].trim().to_string();
         let down = content[idx + "-- Down".len()..].trim().to_string();
         (up, if down.is_empty() { None } else { Some(down) })
     } else {

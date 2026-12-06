@@ -42,10 +42,13 @@ fn generate_model_file(
     table_name: &str,
 ) -> Result<()> {
     let models_dir = root.join("src").join("app").join("models");
-    let file_path  = models_dir.join(format!("{file_stem}.rs"));
+    let file_path = models_dir.join(format!("{file_stem}.rs"));
 
     if file_path.exists() {
-        bail!("Le model {struct_name} existe déjà : {}", file_path.display());
+        bail!(
+            "Le model {struct_name} existe déjà : {}",
+            file_path.display()
+        );
     }
 
     fs::create_dir_all(&models_dir)
@@ -100,9 +103,7 @@ DROP TABLE {table_name};
     fs::write(&file_path, content)
         .with_context(|| format!("Impossible d'écrire {}", file_path.display()))?;
 
-    println!(
-        "  ✅ CREATED  database/migrations/{file_name}"
-    );
+    println!("  ✅ CREATED  database/migrations/{file_name}");
     Ok(())
 }
 
@@ -110,14 +111,11 @@ DROP TABLE {table_name};
 
 fn parse_name(name: &str) -> (String, String, String) {
     let pascal = name.to_pascal_case();
-    let base   = pascal
-        .strip_suffix("Model")
-        .unwrap_or(&pascal)
-        .to_string();
+    let base = pascal.strip_suffix("Model").unwrap_or(&pascal).to_string();
 
     let struct_name = base.clone();
-    let file_stem   = base.to_snake_case();
-    let table_name  = format!("{}s", file_stem);
+    let file_stem = base.to_snake_case();
+    let table_name = format!("{}s", file_stem);
 
     (struct_name, file_stem, table_name)
 }
@@ -126,8 +124,7 @@ fn find_project_root() -> Result<PathBuf> {
     let mut current = std::env::current_dir()?;
     loop {
         let has_cargo = current.join("Cargo.toml").exists();
-        let has_env   = current.join(".env").exists()
-            || current.join(".env.example").exists();
+        let has_env = current.join(".env").exists() || current.join(".env.example").exists();
         if has_cargo && has_env {
             return Ok(current);
         }

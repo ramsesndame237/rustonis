@@ -12,12 +12,12 @@ use crate::MailError;
 /// | `MAIL_FROM_NAME`     | `Rustonis`    | –        |
 #[derive(Debug, Clone)]
 pub struct MailConfig {
-    pub host:         String,
-    pub port:         u16,
-    pub username:     String,
-    pub password:     String,
+    pub host: String,
+    pub port: u16,
+    pub username: String,
+    pub password: String,
     pub from_address: String,
-    pub from_name:    String,
+    pub from_name: String,
 }
 
 impl MailConfig {
@@ -32,12 +32,12 @@ impl MailConfig {
             .map_err(|_| MailError::Config("MAIL_PORT must be a valid port number".to_string()))?;
 
         Ok(Self {
-            host:         std::env::var("MAIL_HOST").unwrap_or_else(|_| "localhost".to_string()),
+            host: std::env::var("MAIL_HOST").unwrap_or_else(|_| "localhost".to_string()),
             port,
-            username:     std::env::var("MAIL_USERNAME").unwrap_or_default(),
-            password:     std::env::var("MAIL_PASSWORD").unwrap_or_default(),
+            username: std::env::var("MAIL_USERNAME").unwrap_or_default(),
+            password: std::env::var("MAIL_PASSWORD").unwrap_or_default(),
             from_address,
-            from_name:    std::env::var("MAIL_FROM_NAME").unwrap_or_else(|_| "Rustonis".to_string()),
+            from_name: std::env::var("MAIL_FROM_NAME").unwrap_or_else(|_| "Rustonis".to_string()),
         })
     }
 }
@@ -68,7 +68,10 @@ mod tests {
         std::env::remove_var("MAIL_FROM_ADDRESS");
         let result = MailConfig::from_env();
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("MAIL_FROM_ADDRESS"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("MAIL_FROM_ADDRESS"));
     }
 
     #[test]

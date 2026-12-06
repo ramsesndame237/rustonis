@@ -39,9 +39,9 @@ pub trait MailTransport: Send + Sync {
 /// # }
 /// ```
 pub struct SmtpMailer {
-    transport:    AsyncSmtpTransport<Tokio1Executor>,
+    transport: AsyncSmtpTransport<Tokio1Executor>,
     from_address: String,
-    from_name:    String,
+    from_name: String,
 }
 
 impl SmtpMailer {
@@ -59,14 +59,15 @@ impl SmtpMailer {
         Ok(Self {
             transport,
             from_address: config.from_address,
-            from_name:    config.from_name,
+            from_name: config.from_name,
         })
     }
 
     /// Send a [`MailMessage`].
     pub async fn send(&self, message: MailMessage) -> Result<(), MailError> {
-        let from_str  = format!("{} <{}>", self.from_name, self.from_address);
-        let from_box: Mailbox = from_str.parse()
+        let from_str = format!("{} <{}>", self.from_name, self.from_address);
+        let from_box: Mailbox = from_str
+            .parse()
             .map_err(|e: lettre::address::AddressError| MailError::Address(e.to_string()))?;
 
         let mut builder = Message::builder()
@@ -74,27 +75,31 @@ impl SmtpMailer {
             .subject(message.subject.clone());
 
         for to in &message.to {
-            let mailbox: Mailbox = to.parse()
+            let mailbox: Mailbox = to
+                .parse()
                 .map_err(|e: lettre::address::AddressError| MailError::Address(e.to_string()))?;
             builder = builder.to(mailbox);
         }
         for cc in &message.cc {
-            let mailbox: Mailbox = cc.parse()
+            let mailbox: Mailbox = cc
+                .parse()
                 .map_err(|e: lettre::address::AddressError| MailError::Address(e.to_string()))?;
             builder = builder.cc(mailbox);
         }
         if let Some(reply_to) = &message.reply_to {
-            let mailbox: Mailbox = reply_to.parse()
+            let mailbox: Mailbox = reply_to
+                .parse()
                 .map_err(|e: lettre::address::AddressError| MailError::Address(e.to_string()))?;
             builder = builder.reply_to(mailbox);
         }
 
         let lettre_message = match (&message.html_body, &message.text_body) {
-            (Some(html), Some(text)) => {
-                builder
-                    .multipart(MultiPart::alternative_plain_html(text.clone(), html.clone()))
-                    .map_err(|e| MailError::Message(e.to_string()))?
-            }
+            (Some(html), Some(text)) => builder
+                .multipart(MultiPart::alternative_plain_html(
+                    text.clone(),
+                    html.clone(),
+                ))
+                .map_err(|e| MailError::Message(e.to_string()))?,
             (Some(html), None) => builder
                 .header(ContentType::TEXT_HTML)
                 .body(html.clone())
@@ -104,7 +109,9 @@ impl SmtpMailer {
                 .body(text.clone())
                 .map_err(|e| MailError::Message(e.to_string()))?,
             (None, None) => {
-                return Err(MailError::Config("MailMessage has no body (call .html() or .text())".to_string()));
+                return Err(MailError::Config(
+                    "MailMessage has no body (call .html() or .text())".to_string(),
+                ));
             }
         };
 
@@ -126,12 +133,12 @@ mod tests {
     #[test]
     fn test_smtp_mailer_construction_with_valid_config() {
         let config = MailConfig {
-            host:         "localhost".to_string(),
-            port:         1025,
-            username:     "user".to_string(),
-            password:     "pass".to_string(),
+            host: "localhost".to_string(),
+            port: 1025,
+            username: "user".to_string(),
+            password: "pass".to_string(),
             from_address: "app@example.com".to_string(),
-            from_name:    "Test App".to_string(),
+            from_name: "Test App".to_string(),
         };
         // Construction should succeed (no network call at build time)
         assert!(SmtpMailer::new(config).is_ok());

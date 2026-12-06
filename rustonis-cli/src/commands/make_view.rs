@@ -6,8 +6,8 @@ use anyhow::{Context, Result};
 /// Execute `rustonis make view <name>`.
 pub fn execute_view(name: &str) -> Result<()> {
     let file_stem = parse_name(name);
-    let root      = find_project_root()?;
-    let dir       = root.join("resources").join("views");
+    let root = find_project_root()?;
+    let dir = root.join("resources").join("views");
 
     fs::create_dir_all(&dir)
         .with_context(|| format!("Cannot create directory {}", dir.display()))?;

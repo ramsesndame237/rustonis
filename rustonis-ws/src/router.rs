@@ -106,7 +106,9 @@ where
 pub fn make_ws_handler<H>(
     handler: Arc<H>,
     hub: Arc<WsHub>,
-) -> impl Fn(WebSocketUpgrade) -> std::pin::Pin<Box<dyn std::future::Future<Output = axum::response::Response> + Send>>
+) -> impl Fn(
+    WebSocketUpgrade,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = axum::response::Response> + Send>>
        + Clone
        + Send
        + 'static

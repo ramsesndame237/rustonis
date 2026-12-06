@@ -111,9 +111,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_route_group_with_prefix() {
-        let router = Router::new().group("/api/v1", |r| {
-            r.get("/users", hello_handler)
-        });
+        let router = Router::new().group("/api/v1", |r| r.get("/users", hello_handler));
 
         // Route avec préfixe — doit fonctionner
         let res = call(router, "/api/v1/users", "GET").await;
@@ -122,9 +120,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_route_group_prefix_not_accessible_without_prefix() {
-        let router = Router::new().group("/api/v1", |r| {
-            r.get("/users", hello_handler)
-        });
+        let router = Router::new().group("/api/v1", |r| r.get("/users", hello_handler));
 
         // Route sans préfixe — ne doit PAS fonctionner
         let res = call(router, "/users", "GET").await;
@@ -229,8 +225,8 @@ mod tests {
         // Routes groupées sous /api/v1 (non-root routes dans le groupe)
         let router = Router::new().group("/api/v1", |r| {
             r.get("/items", list)
-             .post("/items", create)
-             .delete("/items/1", destroy)
+                .post("/items", create)
+                .delete("/items/1", destroy)
         });
 
         let app = router.into_axum();
@@ -238,7 +234,12 @@ mod tests {
         // GET /api/v1/items
         let res = app
             .clone()
-            .oneshot(Request::builder().uri("/api/v1/items").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/items")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::OK);

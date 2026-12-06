@@ -17,9 +17,8 @@ pub fn required(value: &str) -> bool {
 /// La chaîne est une adresse email valide (format RFC 5322 simplifié).
 pub fn email(value: &str) -> bool {
     static RE: OnceLock<Regex> = OnceLock::new();
-    let re = RE.get_or_init(|| {
-        Regex::new(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$").unwrap()
-    });
+    let re = RE
+        .get_or_init(|| Regex::new(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$").unwrap());
     re.is_match(value)
 }
 
@@ -41,7 +40,9 @@ pub fn length_between(value: &str, min: usize, max: usize) -> bool {
 
 /// La chaîne correspond à l'expression régulière donnée.
 pub fn matches_regex(value: &str, pattern: &str) -> bool {
-    Regex::new(pattern).map(|re| re.is_match(value)).unwrap_or(false)
+    Regex::new(pattern)
+        .map(|re| re.is_match(value))
+        .unwrap_or(false)
 }
 
 /// La chaîne est entièrement alphanumérique.
@@ -52,9 +53,7 @@ pub fn alphanumeric(value: &str) -> bool {
 /// La chaîne est une URL valide (http ou https).
 pub fn url(value: &str) -> bool {
     static RE: OnceLock<Regex> = OnceLock::new();
-    let re = RE.get_or_init(|| {
-        Regex::new(r"^https?://[^\s/$.?#].[^\s]*$").unwrap()
-    });
+    let re = RE.get_or_init(|| Regex::new(r"^https?://[^\s/$.?#].[^\s]*$").unwrap());
     re.is_match(value)
 }
 

@@ -57,10 +57,7 @@ fn test_derive_invalid_email() {
     };
     let err = input.validate().unwrap_err();
     assert!(err.fields().contains_key("email"));
-    assert_eq!(
-        err.fields()["email"][0],
-        "must be a valid email address"
-    );
+    assert_eq!(err.fields()["email"][0], "must be a valid email address");
 }
 
 #[test]
@@ -84,7 +81,10 @@ fn test_derive_password_too_long() {
     };
     let err = input.validate().unwrap_err();
     assert!(err.fields().contains_key("password"));
-    assert_eq!(err.fields()["password"][0], "must be at most 100 characters");
+    assert_eq!(
+        err.fields()["password"][0],
+        "must be at most 100 characters"
+    );
 }
 
 #[test]

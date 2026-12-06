@@ -12,7 +12,7 @@ use crate::{CacheError, CacheStore};
 // ─── Internal entry ───────────────────────────────────────────────────────────
 
 struct Entry {
-    data:       Vec<u8>,
+    data: Vec<u8>,
     expires_at: Option<Instant>,
 }
 
@@ -69,7 +69,13 @@ impl CacheStore for InMemoryStore {
     ) -> Result<(), CacheError> {
         let expires_at = ttl.map(|d| Instant::now() + d);
         let mut map = self.map.write().await;
-        map.insert(key.to_string(), Entry { data: value, expires_at });
+        map.insert(
+            key.to_string(),
+            Entry {
+                data: value,
+                expires_at,
+            },
+        );
         Ok(())
     }
 

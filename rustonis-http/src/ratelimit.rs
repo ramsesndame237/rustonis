@@ -36,8 +36,8 @@ use tower::{Layer, Service};
 #[derive(Clone)]
 pub struct RateLimitLayer {
     max_requests: usize,
-    window:       Duration,
-    state:        Arc<Mutex<HashMap<IpAddr, Vec<Instant>>>>,
+    window: Duration,
+    state: Arc<Mutex<HashMap<IpAddr, Vec<Instant>>>>,
 }
 
 impl RateLimitLayer {
@@ -61,8 +61,8 @@ impl<S> Layer<S> for RateLimitLayer {
         RateLimitService {
             inner,
             max_requests: self.max_requests,
-            window:       self.window,
-            state:        Arc::clone(&self.state),
+            window: self.window,
+            state: Arc::clone(&self.state),
         }
     }
 }
@@ -72,10 +72,10 @@ impl<S> Layer<S> for RateLimitLayer {
 /// Tower [`Service`] produced by [`RateLimitLayer`].
 #[derive(Clone)]
 pub struct RateLimitService<S> {
-    inner:        S,
+    inner: S,
     max_requests: usize,
-    window:       Duration,
-    state:        Arc<Mutex<HashMap<IpAddr, Vec<Instant>>>>,
+    window: Duration,
+    state: Arc<Mutex<HashMap<IpAddr, Vec<Instant>>>>,
 }
 
 impl<S> RateLimitService<S> {
@@ -187,7 +187,13 @@ mod tests {
         let mut svc = layer.layer(axum_router);
 
         for _ in 0..3 {
-            let res = svc.ready().await.unwrap().call(make_request("1.2.3.4")).await.unwrap();
+            let res = svc
+                .ready()
+                .await
+                .unwrap()
+                .call(make_request("1.2.3.4"))
+                .await
+                .unwrap();
             assert_eq!(res.status(), StatusCode::OK);
         }
     }
@@ -200,12 +206,24 @@ mod tests {
 
         // First two are OK
         for _ in 0..2 {
-            let res = svc.ready().await.unwrap().call(make_request("10.0.0.1")).await.unwrap();
+            let res = svc
+                .ready()
+                .await
+                .unwrap()
+                .call(make_request("10.0.0.1"))
+                .await
+                .unwrap();
             assert_eq!(res.status(), StatusCode::OK);
         }
 
         // Third exceeds limit
-        let res = svc.ready().await.unwrap().call(make_request("10.0.0.1")).await.unwrap();
+        let res = svc
+            .ready()
+            .await
+            .unwrap()
+            .call(make_request("10.0.0.1"))
+            .await
+            .unwrap();
         assert_eq!(res.status(), StatusCode::TOO_MANY_REQUESTS);
     }
 
@@ -216,14 +234,32 @@ mod tests {
         let mut svc = layer.layer(axum_router);
 
         // IP A uses its quota
-        let res = svc.ready().await.unwrap().call(make_request("192.168.1.1")).await.unwrap();
+        let res = svc
+            .ready()
+            .await
+            .unwrap()
+            .call(make_request("192.168.1.1"))
+            .await
+            .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
 
-        let res = svc.ready().await.unwrap().call(make_request("192.168.1.1")).await.unwrap();
+        let res = svc
+            .ready()
+            .await
+            .unwrap()
+            .call(make_request("192.168.1.1"))
+            .await
+            .unwrap();
         assert_eq!(res.status(), StatusCode::TOO_MANY_REQUESTS);
 
         // IP B still has its own quota
-        let res = svc.ready().await.unwrap().call(make_request("192.168.1.2")).await.unwrap();
+        let res = svc
+            .ready()
+            .await
+            .unwrap()
+            .call(make_request("192.168.1.2"))
+            .await
+            .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
     }
 
@@ -233,7 +269,13 @@ mod tests {
         let axum_router = axum::Router::new().route("/", get(ok_handler));
         let mut svc = layer.layer(axum_router);
 
-        let res = svc.ready().await.unwrap().call(make_request("5.5.5.5")).await.unwrap();
+        let res = svc
+            .ready()
+            .await
+            .unwrap()
+            .call(make_request("5.5.5.5"))
+            .await
+            .unwrap();
         assert_eq!(res.status(), StatusCode::TOO_MANY_REQUESTS);
         assert_eq!(
             res.headers().get("content-type").unwrap(),
@@ -249,14 +291,26 @@ mod tests {
         let mut svc = layer.layer(axum_router);
 
         // First request is within quota
-        let res = svc.ready().await.unwrap().call(make_request("7.7.7.7")).await.unwrap();
+        let res = svc
+            .ready()
+            .await
+            .unwrap()
+            .call(make_request("7.7.7.7"))
+            .await
+            .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
 
         // Sleep briefly so the window expires
         std::thread::sleep(Duration::from_millis(1));
 
         // After window expiry, quota is reset — request is allowed again
-        let res = svc.ready().await.unwrap().call(make_request("7.7.7.7")).await.unwrap();
+        let res = svc
+            .ready()
+            .await
+            .unwrap()
+            .call(make_request("7.7.7.7"))
+            .await
+            .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
     }
 }

@@ -89,13 +89,10 @@ impl Job for {struct_name} {{
 /// - "send-welcome-email" → ("SendWelcomeEmailJob", "send_welcome_email")
 fn parse_name(name: &str) -> (String, String) {
     let pascal = name.to_pascal_case();
-    let base = pascal
-        .strip_suffix("Job")
-        .unwrap_or(&pascal)
-        .to_string();
+    let base = pascal.strip_suffix("Job").unwrap_or(&pascal).to_string();
 
     let struct_name = format!("{base}Job");
-    let file_stem   = base.to_snake_case();
+    let file_stem = base.to_snake_case();
 
     (struct_name, file_stem)
 }
