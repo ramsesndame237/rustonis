@@ -2,6 +2,10 @@ use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, 
 
 use crate::{AuthError, Claims};
 
+/// Minimum `JWT_SECRET` length accepted by [`JwtConfig::from_env`]: 256 bits,
+/// the HS256 key size.
+pub const MIN_SECRET_LEN: usize = 32;
+
 /// JWT configuration loaded from environment variables.
 ///
 /// | Variable        | Default  | Description                          |
@@ -29,6 +33,12 @@ impl JwtConfig {
     pub fn from_env() -> Result<Self, AuthError> {
         let secret = std::env::var("JWT_SECRET")
             .map_err(|_| AuthError::Config("JWT_SECRET is not set".to_string()))?;
+        if secret.len() < MIN_SECRET_LEN {
+            return Err(AuthError::Config(format!(
+                "JWT_SECRET must be at least {MIN_SECRET_LEN} bytes (got {}); a short HMAC secret can be brute-forced from a single token",
+                secret.len()
+            )));
+        }
 
         let expires_in = std::env::var("JWT_EXPIRES_IN")
             .ok()

@@ -1,9 +1,9 @@
 pub mod error;
-pub mod extractor;
+pub mod ext;
 pub mod rules;
 
 pub use error::ValidationErrors;
-pub use extractor::Valid;
+pub use ext::ValidateExt;
 // Re-export du derive macro pour usage en one-liner : use rustonis_validator::Validate;
 pub use rustonis_macros::Validate;
 
@@ -48,7 +48,7 @@ pub trait Validate {
 /// Module de réexports pratiques pour un usage groupé.
 pub mod prelude {
     pub use crate::error::ValidationErrors;
-    pub use crate::extractor::Valid;
+    pub use crate::ext::ValidateExt;
     pub use crate::rules;
     // Importe le trait (namespace type) et le derive macro (namespace macro)
     // via la crate root qui les expose tous les deux sous le même nom.

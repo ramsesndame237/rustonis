@@ -33,12 +33,14 @@
 
 mod engine;
 mod error;
+mod ext;
 mod response;
 
 pub use engine::{View, ViewEngine};
 pub use error::ViewError;
+pub use ext::ViewExt;
 pub use response::HtmlResponse;
 
 pub mod prelude {
-    pub use super::{HtmlResponse, View, ViewEngine, ViewError};
+    pub use super::{HtmlResponse, View, ViewEngine, ViewError, ViewExt};
 }
