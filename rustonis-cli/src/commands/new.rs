@@ -342,7 +342,7 @@ pub fn register() -> Router {
     // Ajoutez vos routes ci-dessous :
     //
     // .route("/users", get(user_controller::index).post(user_controller::store))
-    // .route("/users/:id", get(user_controller::show)
+    // .route("/users/{id}", get(user_controller::show)
     //     .put(user_controller::update)
     //     .delete(user_controller::destroy))
     //
