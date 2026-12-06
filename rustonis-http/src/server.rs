@@ -11,6 +11,7 @@ use tokio::net::TcpListener;
 use crate::{
     app::{App, ServerConfig},
     body::RequestBody,
+    exception::{DefaultExceptionHandler, ExceptionHandler},
     middleware::{Middleware, SharedMiddleware},
     router::Router,
     testing::TestClient,
@@ -58,6 +59,7 @@ pub struct HttpServer {
     router: Router,
     middleware: Vec<SharedMiddleware>,
     container: Option<Arc<Container>>,
+    exception_handler: Arc<dyn ExceptionHandler>,
     config: ServerConfig,
 }
 
@@ -67,6 +69,7 @@ impl HttpServer {
             router,
             middleware: Vec::new(),
             container: None,
+            exception_handler: Arc::new(DefaultExceptionHandler::default()),
             config: ServerConfig::default(),
         }
     }
@@ -74,6 +77,13 @@ impl HttpServer {
     /// Global middleware, run for every request before routing, in declaration order.
     pub fn middleware(mut self, middleware: impl Middleware) -> Self {
         self.middleware.push(Arc::new(middleware));
+        self
+    }
+
+    /// Global exception handler: reports and renders every error response.
+    /// Default: [`DefaultExceptionHandler`] (JSON, no internal detail).
+    pub fn exception_handler(mut self, handler: impl ExceptionHandler) -> Self {
+        self.exception_handler = Arc::new(handler);
         self
     }
 
@@ -108,8 +118,14 @@ impl HttpServer {
     }
 
     fn build(self) -> Result<App, ServerError> {
-        App::build(self.router, self.middleware, self.container, self.config)
-            .map_err(ServerError::InvalidRoutes)
+        App::build(
+            self.router,
+            self.middleware,
+            self.container,
+            self.exception_handler,
+            self.config,
+        )
+        .map_err(ServerError::InvalidRoutes)
     }
 
     /// In-memory client running requests through the full pipeline, without a socket.

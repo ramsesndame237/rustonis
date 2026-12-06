@@ -16,6 +16,8 @@ use crate::{
     body::{self, RequestBody},
     context::{HttpContext, RouteInfo},
     error::AppError,
+    exception::{ErrorContext, ExceptionHandler},
+    guard::Guarded,
     handler::{BoxFuture, Handler, SharedHandler},
     middleware::{Next, SharedMiddleware},
     response::{IntoResponse, Response},
@@ -95,6 +97,7 @@ pub(crate) struct App {
     global: Arc<[SharedMiddleware]>,
     dispatcher: SharedHandler,
     container: Option<Arc<Container>>,
+    exception_handler: Arc<dyn ExceptionHandler>,
     pub(crate) config: ServerConfig,
 }
 
@@ -104,6 +107,7 @@ impl App {
         router: Router,
         global: Vec<SharedMiddleware>,
         container: Option<Arc<Container>>,
+        exception_handler: Arc<dyn ExceptionHandler>,
         config: ServerConfig,
     ) -> Result<Self, String> {
         let mut tree = RouteTree::default();
@@ -111,12 +115,24 @@ impl App {
 
         for (index, def) in router.into_routes().into_iter().enumerate() {
             tree.insert(&def.method, &def.pattern, index)?;
+
+            let guards = def.all_guards();
+            let handler: SharedHandler = if guards.is_empty() {
+                Arc::clone(&def.handler)
+            } else {
+                Arc::new(Guarded {
+                    guards: guards.into(),
+                    handler: Arc::clone(&def.handler),
+                })
+            };
+
             routes.push(CompiledRoute {
                 info: RouteInfo {
                     pattern: def.pattern.as_str().into(),
+                    meta: Arc::new(def.meta.clone()),
                 },
                 chain: def.chain().into(),
-                handler: def.handler,
+                handler,
             });
         }
 
@@ -124,6 +140,7 @@ impl App {
             global: global.into(),
             dispatcher: Arc::new(Dispatcher { tree, routes }),
             container,
+            exception_handler,
             config,
         })
     }
@@ -138,6 +155,11 @@ impl App {
         let (parts, body) = req.into_parts();
         let is_head = parts.method == Method::HEAD;
         let ip = client_ip(&parts.headers, peer, &self.config.trusted_proxies);
+        let error_ctx = ErrorContext {
+            method: parts.method.clone(),
+            path: parts.uri.path().to_owned(),
+            ip,
+        };
         let ctx = HttpContext::new(
             parts,
             body,
@@ -160,10 +182,44 @@ impl App {
             }
         };
 
+        if let Some(error) = response.extensions_mut().remove::<AppError>() {
+            response = self.handle_error(error, &error_ctx, response);
+        }
+
         if is_head {
             *response.body_mut() = body::empty();
         }
         response
+    }
+
+    /// Reports the error, renders it with the exception handler, and keeps the
+    /// headers that middleware added to the original response (CORS, `Allow`,
+    /// `Retry-After`…) unless the rendered response sets them itself.
+    fn handle_error(&self, error: AppError, ctx: &ErrorContext, original: Response) -> Response {
+        let handler = &self.exception_handler;
+        let rendered = AssertUnwindSafe(|| {
+            handler.report(&error, ctx);
+            handler.render(&error, ctx)
+        });
+        let mut rendered = match std::panic::catch_unwind(rendered) {
+            Ok(response) => response,
+            Err(_) => {
+                tracing::error!("exception handler panicked, using the default rendering");
+                error.to_json_response(false)
+            }
+        };
+
+        let set_by_renderer: Vec<_> = rendered.headers().keys().cloned().collect();
+        for (name, value) in original.headers() {
+            if name == header::CONTENT_TYPE
+                || name == header::CONTENT_LENGTH
+                || set_by_renderer.contains(name)
+            {
+                continue;
+            }
+            rendered.headers_mut().append(name.clone(), value.clone());
+        }
+        rendered
     }
 }
 

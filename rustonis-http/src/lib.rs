@@ -24,8 +24,12 @@
 
 mod app;
 pub mod body;
+mod builtin;
 mod context;
+pub mod cors;
 mod error;
+mod exception;
+mod guard;
 mod handler;
 mod middleware;
 pub mod ratelimit;
@@ -37,8 +41,12 @@ mod tree;
 
 pub use app::ServerConfig;
 pub use body::Body;
+pub use builtin::{BodyLimit, RequestLogger, Timeout};
 pub use context::{HttpContext, Request, RouteInfo};
+pub use cors::Cors;
 pub use error::AppError;
+pub use exception::{default_report, DefaultExceptionHandler, ErrorContext, ExceptionHandler};
+pub use guard::{Guard, GuardFuture};
 pub use handler::{BoxFuture, Handler};
 pub use middleware::{Middleware, Next};
 pub use ratelimit::RateLimit;
@@ -52,7 +60,8 @@ pub use http::{header, HeaderMap, Method, StatusCode};
 
 pub mod prelude {
     pub use crate::{
-        AppError, HttpContext, HttpServer, IntoResponse, JsonResponse, Method, Middleware, Next,
-        NoContent, RateLimit, Response, Router, ServerError, StatusCode,
+        AppError, BodyLimit, Cors, ErrorContext, ExceptionHandler, Guard, GuardFuture, HttpContext,
+        HttpServer, IntoResponse, JsonResponse, Method, Middleware, Next, NoContent, RateLimit,
+        RequestLogger, Response, Router, ServerError, StatusCode, Timeout,
     };
 }

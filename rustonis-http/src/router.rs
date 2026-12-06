@@ -2,7 +2,10 @@ use std::sync::Arc;
 
 use http::Method;
 
+use http::Extensions;
+
 use crate::{
+    guard::{Guard, SharedGuard},
     handler::{Handler, SharedHandler},
     middleware::{Middleware, SharedMiddleware},
 };
@@ -38,6 +41,12 @@ pub(crate) struct RouteDef {
     pub(crate) group_middleware: Vec<SharedMiddleware>,
     /// Middleware attached to this route only.
     pub(crate) middleware: Vec<SharedMiddleware>,
+    /// Guards of the enclosing groups, outermost first.
+    pub(crate) group_guards: Vec<SharedGuard>,
+    /// Guards attached to this route only.
+    pub(crate) guards: Vec<SharedGuard>,
+    /// Typed metadata, read by guards and middleware through `ctx.route()`.
+    pub(crate) meta: Extensions,
 }
 
 impl RouteDef {
@@ -45,6 +54,14 @@ impl RouteDef {
         self.group_middleware
             .iter()
             .chain(self.middleware.iter())
+            .cloned()
+            .collect()
+    }
+
+    pub(crate) fn all_guards(&self) -> Vec<SharedGuard> {
+        self.group_guards
+            .iter()
+            .chain(self.guards.iter())
             .cloned()
             .collect()
     }
@@ -83,6 +100,9 @@ impl Router {
             handler: Arc::new(handler),
             group_middleware: Vec::new(),
             middleware: Vec::new(),
+            group_guards: Vec::new(),
+            guards: Vec::new(),
+            meta: Extensions::new(),
         });
         RouteHandle {
             route: self.routes.last_mut().expect("route just pushed"),
@@ -101,7 +121,8 @@ impl Router {
         }
         GroupHandle {
             routes: &mut self.routes[start..],
-            position: 0,
+            middleware_position: 0,
+            guard_position: 0,
         }
     }
 
@@ -126,12 +147,26 @@ impl RouteHandle<'_> {
         self.route.middleware.push(Arc::new(middleware));
         self
     }
+
+    /// Guard run for this route only, after the group guards.
+    pub fn guard(self, guard: impl Guard) -> Self {
+        self.route.guards.push(Arc::new(guard));
+        self
+    }
+
+    /// Typed metadata for this route, e.g. `.meta(Roles(&["admin"]))`.
+    /// Replaces a value of the same type set by an enclosing group.
+    pub fn meta<T: Clone + Send + Sync + 'static>(self, value: T) -> Self {
+        self.route.meta.insert(value);
+        self
+    }
 }
 
 /// Returned by `group` to configure every route of the group.
 pub struct GroupHandle<'a> {
     routes: &'a mut [RouteDef],
-    position: usize,
+    middleware_position: usize,
+    guard_position: usize,
 }
 
 impl GroupHandle<'_> {
@@ -142,9 +177,33 @@ impl GroupHandle<'_> {
         for route in self.routes.iter_mut() {
             route
                 .group_middleware
-                .insert(self.position, Arc::clone(&middleware));
+                .insert(self.middleware_position, Arc::clone(&middleware));
         }
-        self.position += 1;
+        self.middleware_position += 1;
+        self
+    }
+
+    /// Guard run for every route of the group, before nested groups' and
+    /// routes' own guards.
+    pub fn guard(mut self, guard: impl Guard) -> Self {
+        let guard: SharedGuard = Arc::new(guard);
+        for route in self.routes.iter_mut() {
+            route
+                .group_guards
+                .insert(self.guard_position, Arc::clone(&guard));
+        }
+        self.guard_position += 1;
+        self
+    }
+
+    /// Typed metadata for every route of the group. A value of the same type
+    /// set on a route or a nested group takes precedence.
+    pub fn meta<T: Clone + Send + Sync + 'static>(self, value: T) -> Self {
+        for route in self.routes.iter_mut() {
+            if route.meta.get::<T>().is_none() {
+                route.meta.insert(value.clone());
+            }
+        }
         self
     }
 }
