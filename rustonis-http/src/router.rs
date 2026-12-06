@@ -16,9 +16,9 @@ use axum::{handler::Handler, routing, Router as AxumRouter};
 ///         .group("/api/v1", |r| {
 ///             r.get("/users", UsersController::index)
 ///              .post("/users", UsersController::create)
-///              .get("/users/:id", UsersController::show)
-///              .put("/users/:id", UsersController::update)
-///              .delete("/users/:id", UsersController::destroy)
+///              .get("/users/{id}", UsersController::show)
+///              .put("/users/{id}", UsersController::update)
+///              .delete("/users/{id}", UsersController::destroy)
 ///         })
 /// }
 /// ```
