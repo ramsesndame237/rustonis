@@ -58,6 +58,14 @@ impl Request {
 pub struct RouteInfo {
     /// Route pattern as declared, e.g. `/users/{id}`.
     pub pattern: Arc<str>,
+    pub(crate) meta: Arc<Extensions>,
+}
+
+impl RouteInfo {
+    /// Typed metadata attached with `.meta(value)` on the route or one of its groups.
+    pub fn meta<T: Send + Sync + 'static>(&self) -> Option<&T> {
+        self.meta.get::<T>()
+    }
 }
 
 /// Everything a handler needs about the current request, in one value
@@ -91,6 +99,10 @@ impl HttpContext {
             container,
             body_limit,
         }
+    }
+
+    pub(crate) fn set_body_limit(&mut self, bytes: usize) {
+        self.body_limit = bytes;
     }
 
     pub(crate) fn set_route(&mut self, route: RouteInfo, params: Vec<(Arc<str>, String)>) {
@@ -172,3 +184,10 @@ impl HttpContext {
         &mut self.request.parts.extensions
     }
 }
+
+// Guards borrow the context across `.await` points: their futures are `Send`
+// only if `HttpContext` is `Sync`. Fail to compile if that ever changes.
+const _: () = {
+    const fn assert_sync<T: Sync>() {}
+    assert_sync::<HttpContext>();
+};

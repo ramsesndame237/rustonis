@@ -154,27 +154,35 @@ impl AppError {
     }
 }
 
-impl IntoResponse for AppError {
-    fn into_response(self) -> Response {
-        if self.status.is_server_error() {
-            tracing::error!(
-                code = self.code,
-                message = %self.message,
-                detail = self.internal.as_deref().unwrap_or(""),
-                "request failed"
-            );
-        }
-
+impl AppError {
+    /// Default JSON rendering. With `debug`, the internal detail of a `5xx` is
+    /// included under `"detail"` (never enable it in production).
+    pub fn to_json_response(&self, debug: bool) -> Response {
         let mut body = json!({
             "error": self.status.canonical_reason().unwrap_or("Error"),
             "code": self.code,
             "message": self.message,
         });
-        if let Some(errors) = self.errors {
+        if let Some(errors) = &self.errors {
             body["errors"] = json!(errors);
         }
-
+        if debug {
+            if let Some(detail) = &self.internal {
+                body["detail"] = json!(detail);
+            }
+        }
         crate::response::json_response(self.status, &body)
+    }
+}
+
+/// Renders the default JSON body and attaches the error to the response, so that
+/// the server's [`ExceptionHandler`](crate::ExceptionHandler) can report it and
+/// render it its own way.
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        let mut response = self.to_json_response(false);
+        response.extensions_mut().insert(self);
+        response
     }
 }
 

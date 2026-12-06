@@ -75,8 +75,11 @@ impl RateLimit {
             hits.push_back(now);
             Ok(())
         } else {
-            let oldest = *hits.front().expect("limit reached implies a hit");
-            Err(self.window.saturating_sub(now.duration_since(oldest)))
+            // With `max_requests == 0` there is no hit to wait for: a full window.
+            let retry_after = hits.front().map_or(self.window, |oldest| {
+                self.window.saturating_sub(now.duration_since(*oldest))
+            });
+            Err(retry_after)
         }
     }
 }
@@ -112,6 +115,13 @@ mod tests {
         assert!(limit.check(ip("1.1.1.1"), now).is_ok());
         assert!(limit.check(ip("1.1.1.1"), now).is_ok());
         assert!(limit.check(ip("1.1.1.1"), now).is_err());
+    }
+
+    #[test]
+    fn zero_limit_refuses_without_panicking() {
+        let limit = RateLimit::new(0, Duration::from_secs(30));
+        let retry = limit.check(ip("1.1.1.1"), Instant::now()).unwrap_err();
+        assert_eq!(retry, Duration::from_secs(30));
     }
 
     #[test]
