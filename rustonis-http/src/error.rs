@@ -72,10 +72,7 @@ impl AppError {
     }
 
     /// Crée une erreur 422 avec des erreurs de validation.
-    pub fn validation(
-        message: impl Into<String>,
-        errors: HashMap<String, Vec<String>>,
-    ) -> Self {
+    pub fn validation(message: impl Into<String>, errors: HashMap<String, Vec<String>>) -> Self {
         AppError::UnprocessableEntity {
             message: message.into(),
             errors,

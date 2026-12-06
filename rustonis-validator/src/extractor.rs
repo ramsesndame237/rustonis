@@ -44,17 +44,15 @@ where
 
     async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
         // Étape 1 : désérialisation JSON
-        let Json(value): Json<T> = Json::from_request(req, state)
-            .await
-            .map_err(|e| {
-                (
-                    StatusCode::BAD_REQUEST,
-                    Json(json!({
-                        "error": "Bad Request",
-                        "message": e.to_string()
-                    })),
-                )
-            })?;
+        let Json(value): Json<T> = Json::from_request(req, state).await.map_err(|e| {
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({
+                    "error": "Bad Request",
+                    "message": e.to_string()
+                })),
+            )
+        })?;
 
         // Étape 2 : validation
         value.validate().map_err(|errors| {

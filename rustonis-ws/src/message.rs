@@ -22,22 +22,22 @@ impl WsMessage {
     /// (e.g. Axum's internal close representation handled by the socket itself).
     pub fn from_axum(msg: AxumMessage) -> Option<Self> {
         match msg {
-            AxumMessage::Text(t)   => Some(WsMessage::Text(t.to_string())),
+            AxumMessage::Text(t) => Some(WsMessage::Text(t.to_string())),
             AxumMessage::Binary(b) => Some(WsMessage::Binary(b.to_vec())),
-            AxumMessage::Ping(p)   => Some(WsMessage::Ping(p.to_vec())),
-            AxumMessage::Pong(p)   => Some(WsMessage::Pong(p.to_vec())),
-            AxumMessage::Close(_)  => Some(WsMessage::Close),
+            AxumMessage::Ping(p) => Some(WsMessage::Ping(p.to_vec())),
+            AxumMessage::Pong(p) => Some(WsMessage::Pong(p.to_vec())),
+            AxumMessage::Close(_) => Some(WsMessage::Close),
         }
     }
 
     /// Convert a [`WsMessage`] into an Axum [`Message`](AxumMessage).
     pub fn into_axum(self) -> AxumMessage {
         match self {
-            WsMessage::Text(t)   => AxumMessage::Text(t.into()),
+            WsMessage::Text(t) => AxumMessage::Text(t.into()),
             WsMessage::Binary(b) => AxumMessage::Binary(b.into()),
-            WsMessage::Ping(p)   => AxumMessage::Ping(p.into()),
-            WsMessage::Pong(p)   => AxumMessage::Pong(p.into()),
-            WsMessage::Close     => AxumMessage::Close(None),
+            WsMessage::Ping(p) => AxumMessage::Ping(p.into()),
+            WsMessage::Pong(p) => AxumMessage::Pong(p.into()),
+            WsMessage::Close => AxumMessage::Close(None),
         }
     }
 }

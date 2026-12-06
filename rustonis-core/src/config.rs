@@ -65,8 +65,7 @@ pub struct AppConfig {
 impl FromEnv for AppConfig {
     fn from_env() -> Self {
         Self {
-            name: std::env::var("APP_NAME")
-                .unwrap_or_else(|_| "Rustonis".to_string()),
+            name: std::env::var("APP_NAME").unwrap_or_else(|_| "Rustonis".to_string()),
             env: std::env::var("APP_ENV")
                 .unwrap_or_else(|_| "development".to_string())
                 .parse()

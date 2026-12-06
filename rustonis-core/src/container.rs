@@ -270,9 +270,7 @@ mod tests {
     #[tokio::test]
     async fn test_transient_returns_different_instances() {
         let mut container = Container::new();
-        container.bind_transient(|| async {
-            Arc::new(CacheService { ttl: 300 })
-        });
+        container.bind_transient(|| async { Arc::new(CacheService { ttl: 300 }) });
 
         let c1: Arc<CacheService> = container.make().await.unwrap();
         let c2: Arc<CacheService> = container.make().await.unwrap();
@@ -324,9 +322,7 @@ mod tests {
                 url: "postgres://localhost/test".to_string(),
             })
         });
-        container.bind_transient(|| async {
-            Arc::new(CacheService { ttl: 60 })
-        });
+        container.bind_transient(|| async { Arc::new(CacheService { ttl: 60 }) });
 
         let db: Arc<Database> = container.make().await.unwrap();
         let cache: Arc<CacheService> = container.make().await.unwrap();

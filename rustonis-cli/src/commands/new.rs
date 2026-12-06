@@ -61,7 +61,10 @@ fn create_files(name: &str, _template: &str) -> Result<()> {
         ("src/main.rs", tpl_main_rs()),
         ("src/app/mod.rs", tpl_app_mod()),
         ("src/app/controllers/mod.rs", tpl_controllers_mod()),
-        ("src/app/controllers/home_controller.rs", tpl_home_controller()),
+        (
+            "src/app/controllers/home_controller.rs",
+            tpl_home_controller(),
+        ),
         ("src/app/models/mod.rs", tpl_empty_mod("models")),
         ("src/app/middleware/mod.rs", tpl_empty_mod("middleware")),
         ("src/app/validators/mod.rs", tpl_empty_mod("validators")),

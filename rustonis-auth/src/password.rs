@@ -42,13 +42,11 @@ impl BcryptHasher {
 
 impl PasswordHasher for BcryptHasher {
     fn hash(&self, password: &str) -> Result<String, AuthError> {
-        bcrypt::hash(password, self.cost)
-            .map_err(|e| AuthError::Password(e.to_string()))
+        bcrypt::hash(password, self.cost).map_err(|e| AuthError::Password(e.to_string()))
     }
 
     fn verify(&self, password: &str, hash: &str) -> Result<bool, AuthError> {
-        bcrypt::verify(password, hash)
-            .map_err(|e| AuthError::Password(e.to_string()))
+        bcrypt::verify(password, hash).map_err(|e| AuthError::Password(e.to_string()))
     }
 }
 
@@ -65,21 +63,21 @@ mod tests {
 
     #[test]
     fn test_hash_and_verify_correct_password() {
-        let h    = hasher();
+        let h = hasher();
         let hash = h.hash("correct-horse-battery-staple").unwrap();
         assert!(h.verify("correct-horse-battery-staple", &hash).unwrap());
     }
 
     #[test]
     fn test_verify_wrong_password_returns_false() {
-        let h    = hasher();
+        let h = hasher();
         let hash = h.hash("my-password").unwrap();
         assert!(!h.verify("wrong-password", &hash).unwrap());
     }
 
     #[test]
     fn test_two_hashes_of_same_password_differ() {
-        let h  = hasher();
+        let h = hasher();
         let h1 = h.hash("same").unwrap();
         let h2 = h.hash("same").unwrap();
         // Bcrypt generates a fresh salt each time

@@ -134,11 +134,7 @@ impl Cache {
     /// for `ttl`, and return the result.
     ///
     /// This is the idiomatic way to cache expensive computations.
-    pub async fn remember<T, F, Fut>(
-        key: &str,
-        ttl: Duration,
-        compute: F,
-    ) -> Result<T, CacheError>
+    pub async fn remember<T, F, Fut>(key: &str, ttl: Duration, compute: F) -> Result<T, CacheError>
     where
         T: Serialize + DeserializeOwned,
         F: FnOnce() -> Fut,

@@ -4,8 +4,8 @@ use std::sync::{Arc, OnceLock};
 use tokio::sync::RwLock;
 use tracing::warn;
 
-use crate::{context::ConnId, error::WsError, message::WsMessage};
 use crate::context::WsSender;
+use crate::{context::ConnId, error::WsError, message::WsMessage};
 
 // ─── WsHub ────────────────────────────────────────────────────────────────────
 
@@ -55,12 +55,7 @@ impl WsHub {
 
     /// Add `id` to `room`.
     pub async fn join(&self, room: String, id: ConnId) {
-        self.rooms
-            .write()
-            .await
-            .entry(room)
-            .or_default()
-            .insert(id);
+        self.rooms.write().await.entry(room).or_default().insert(id);
     }
 
     /// Remove `id` from `room`.
@@ -76,11 +71,7 @@ impl WsHub {
 
     /// Number of connections currently in `room`.
     pub async fn room_size(&self, room: &str) -> usize {
-        self.rooms
-            .read()
-            .await
-            .get(room)
-            .map_or(0, |m| m.len())
+        self.rooms.read().await.get(room).map_or(0, |m| m.len())
     }
 
     // ── Broadcast helpers ─────────────────────────────────────────────────────
@@ -111,14 +102,7 @@ impl WsHub {
 
     /// Send `msg` to **all** live connections.
     pub async fn broadcast_all(&self, msg: WsMessage) {
-        let ids: Vec<ConnId> = {
-            self.connections
-                .read()
-                .await
-                .keys()
-                .copied()
-                .collect()
-        };
+        let ids: Vec<ConnId> = { self.connections.read().await.keys().copied().collect() };
         self.send_to_ids(&ids, msg).await;
     }
 
@@ -178,8 +162,8 @@ impl Hub {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tokio::sync::mpsc;
     use crate::context::WsSender;
+    use tokio::sync::mpsc;
 
     fn make_sender() -> (WsSender, tokio::sync::mpsc::UnboundedReceiver<WsMessage>) {
         let (tx, rx) = mpsc::unbounded_channel();
@@ -222,7 +206,8 @@ mod tests {
         hub.join("chat".into(), id1).await;
         hub.join("chat".into(), id2).await;
 
-        hub.broadcast_room("chat", WsMessage::Text("hi".into())).await;
+        hub.broadcast_room("chat", WsMessage::Text("hi".into()))
+            .await;
 
         assert_eq!(rx1.recv().await.unwrap(), WsMessage::Text("hi".into()));
         assert_eq!(rx2.recv().await.unwrap(), WsMessage::Text("hi".into()));

@@ -16,7 +16,7 @@ pub use value::OrmValue;
 pub use rustonis_macros::model;
 
 pub mod prelude {
-    pub use crate::{Database, Migrator, Model, OrmError, OrmValue, QueryBuilder};
     pub use crate::model;
+    pub use crate::{Database, Migrator, Model, OrmError, OrmValue, QueryBuilder};
     pub use sqlx::AnyPool;
 }

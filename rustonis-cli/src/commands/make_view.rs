@@ -1,4 +1,4 @@
-use std::{fs, path::PathBuf};
+use std::{fs, path::Path};
 
 use super::make::find_project_root;
 use anyhow::{Context, Result};
@@ -6,8 +6,8 @@ use anyhow::{Context, Result};
 /// Execute `rustonis make view <name>`.
 pub fn execute_view(name: &str) -> Result<()> {
     let file_stem = parse_name(name);
-    let root      = find_project_root()?;
-    let dir       = root.join("resources").join("views");
+    let root = find_project_root()?;
+    let dir = root.join("resources").join("views");
 
     fs::create_dir_all(&dir)
         .with_context(|| format!("Cannot create directory {}", dir.display()))?;
@@ -45,7 +45,7 @@ fn generate_view(stem: &str) -> String {
     )
 }
 
-fn relative(root: &PathBuf, path: &PathBuf) -> String {
+fn relative(root: &Path, path: &Path) -> String {
     path.strip_prefix(root)
         .map(|p| p.display().to_string())
         .unwrap_or_else(|_| path.display().to_string())

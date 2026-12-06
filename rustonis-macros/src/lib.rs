@@ -4,7 +4,7 @@ extern crate proc_macro;
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
-use syn::{parse_macro_input, Data, DeriveInput, Fields, Lit, Meta, LitStr};
+use syn::{parse_macro_input, Data, DeriveInput, Fields, Lit, LitStr, Meta};
 
 // ─── Placeholders ─────────────────────────────────────────────────────────────
 
@@ -64,10 +64,12 @@ fn expand_model(input: &DeriveInput) -> syn::Result<TokenStream2> {
 
     // ── Parse #[model(table = "...", primary_key = "...")] ────────────────
     let mut table_override: Option<String> = None;
-    let mut pk_override: Option<String>    = None;
+    let mut pk_override: Option<String> = None;
 
     for attr in &input.attrs {
-        if !attr.path().is_ident("model") { continue; }
+        if !attr.path().is_ident("model") {
+            continue;
+        }
         let nested = attr.parse_args_with(
             syn::punctuated::Punctuated::<Meta, syn::Token![,]>::parse_terminated,
         )?;
@@ -75,11 +77,15 @@ fn expand_model(input: &DeriveInput) -> syn::Result<TokenStream2> {
             if let Meta::NameValue(nv) = meta {
                 if nv.path.is_ident("table") {
                     if let syn::Expr::Lit(lit) = &nv.value {
-                        if let Lit::Str(s) = &lit.lit { table_override = Some(s.value()); }
+                        if let Lit::Str(s) = &lit.lit {
+                            table_override = Some(s.value());
+                        }
                     }
                 } else if nv.path.is_ident("primary_key") {
                     if let syn::Expr::Lit(lit) = &nv.value {
-                        if let Lit::Str(s) = &lit.lit { pk_override = Some(s.value()); }
+                        if let Lit::Str(s) = &lit.lit {
+                            pk_override = Some(s.value());
+                        }
                     }
                 }
             }
@@ -89,15 +95,25 @@ fn expand_model(input: &DeriveInput) -> syn::Result<TokenStream2> {
     // ── Derive table name: PascalCase → snake_case + "s" ─────────────────
     let struct_name = name.to_string();
     let table_name = table_override.unwrap_or_else(|| to_table_name(&struct_name));
-    let pk_col     = pk_override.unwrap_or_else(|| "id".to_string());
+    let pk_col = pk_override.unwrap_or_else(|| "id".to_string());
 
     // ── Extract struct fields ─────────────────────────────────────────────
     let fields = match &input.data {
         Data::Struct(s) => match &s.fields {
             Fields::Named(f) => &f.named,
-            _ => return Err(syn::Error::new_spanned(name, "#[derive(model)] requires named fields")),
+            _ => {
+                return Err(syn::Error::new_spanned(
+                    name,
+                    "#[derive(model)] requires named fields",
+                ))
+            }
         },
-        _ => return Err(syn::Error::new_spanned(name, "#[derive(model)] requires a struct")),
+        _ => {
+            return Err(syn::Error::new_spanned(
+                name,
+                "#[derive(model)] requires a struct",
+            ))
+        }
     };
 
     let pk_ident = syn::Ident::new(&pk_col, name.span());
@@ -141,10 +157,10 @@ fn expand_model(input: &DeriveInput) -> syn::Result<TokenStream2> {
         placeholders,
     );
 
-    let table_name_lit  = LitStr::new(&table_name, name.span());
-    let pk_col_lit      = LitStr::new(&pk_col, name.span());
-    let update_sql_lit  = LitStr::new(&update_sql, name.span());
-    let insert_sql_lit  = LitStr::new(&insert_sql, name.span());
+    let table_name_lit = LitStr::new(&table_name, name.span());
+    let pk_col_lit = LitStr::new(&pk_col, name.span());
+    let update_sql_lit = LitStr::new(&update_sql, name.span());
+    let insert_sql_lit = LitStr::new(&insert_sql, name.span());
 
     // ── Emit code ─────────────────────────────────────────────────────────
     Ok(quote! {
@@ -347,9 +363,9 @@ fn expand_validate(input: &DeriveInput) -> syn::Result<TokenStream2> {
                                 }
                             });
                         } else if path.is_ident("alphanumeric") {
-                            let msg = custom_message
-                                .clone()
-                                .unwrap_or_else(|| "must contain only alphanumeric characters".into());
+                            let msg = custom_message.clone().unwrap_or_else(|| {
+                                "must contain only alphanumeric characters".into()
+                            });
                             checks.push(quote! {
                                 if !::rustonis_validator::rules::alphanumeric(
                                     ::std::convert::AsRef::<str>::as_ref(&self.#field_name)

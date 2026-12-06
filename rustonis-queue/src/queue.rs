@@ -39,7 +39,9 @@ impl InMemoryQueue {
         let id = queued.id.clone();
         let name = queued.job.queue_name().to_string();
 
-        self.queues.lock().await
+        self.queues
+            .lock()
+            .await
             .entry(name)
             .or_default()
             .push_back(queued);
@@ -54,7 +56,9 @@ impl InMemoryQueue {
         let id = queued.id.clone();
         let name = queued.job.queue_name().to_string();
 
-        self.queues.lock().await
+        self.queues
+            .lock()
+            .await
             .entry(name)
             .or_default()
             .push_back(queued);
@@ -78,7 +82,9 @@ impl InMemoryQueue {
     pub(crate) async fn requeue(&self, mut queued: QueuedJob, delay: Duration) {
         queued.run_at = tokio::time::Instant::now() + delay;
         let name = queued.job.queue_name().to_string();
-        self.queues.lock().await
+        self.queues
+            .lock()
+            .await
             .entry(name)
             .or_default()
             .push_back(queued);
@@ -86,7 +92,9 @@ impl InMemoryQueue {
 
     /// Return the total number of jobs pending in `queue_name` (ready + delayed).
     pub async fn size(&self, queue_name: &str) -> usize {
-        self.queues.lock().await
+        self.queues
+            .lock()
+            .await
             .get(queue_name)
             .map_or(0, |q| q.len())
     }
@@ -177,11 +185,13 @@ mod tests {
     #[tokio::test]
     async fn test_pop_respects_priority_order() {
         let q = InMemoryQueue::new();
-        q.push(DummyJob).await;  // "default"
+        q.push(DummyJob).await; // "default"
         q.push(SlowQueue).await; // "slow"
 
         // Priority: default first
-        let j = q.pop(&[String::from("default"), String::from("slow")]).await;
+        let j = q
+            .pop(&[String::from("default"), String::from("slow")])
+            .await;
         assert!(j.is_some());
         assert_eq!(q.size("default").await, 0);
         assert_eq!(q.size("slow").await, 1);

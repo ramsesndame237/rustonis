@@ -1,4 +1,7 @@
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use anyhow::{bail, Context, Result};
 use heck::{ToPascalCase, ToSnakeCase};
@@ -25,8 +28,8 @@ pub fn execute_middleware(name: &str) -> Result<()> {
 
 // ─── Génération ───────────────────────────────────────────────────────────────
 
-fn generate_middleware_file(root: &PathBuf, fn_name: &str, file_stem: &str) -> Result<()> {
-    let dir       = root.join("src").join("app").join("middleware");
+fn generate_middleware_file(root: &Path, fn_name: &str, file_stem: &str) -> Result<()> {
+    let dir = root.join("src").join("app").join("middleware");
     let file_path = dir.join(format!("{file_stem}.rs"));
 
     if file_path.exists() {
@@ -37,8 +40,7 @@ fn generate_middleware_file(root: &PathBuf, fn_name: &str, file_stem: &str) -> R
         );
     }
 
-    fs::create_dir_all(&dir)
-        .with_context(|| format!("Impossible de créer {}", dir.display()))?;
+    fs::create_dir_all(&dir).with_context(|| format!("Impossible de créer {}", dir.display()))?;
 
     let content = format!(
         r#"use axum::{{extract::Request, middleware::Next, response::Response}};
@@ -73,12 +75,12 @@ pub async fn {fn_name}(request: Request, next: Next) -> Response {{
 /// - `"rate-limit"` → `("rate_limit", "rate_limit")`
 fn parse_name(name: &str) -> (String, String) {
     let pascal = name.to_pascal_case();
-    let base   = pascal
+    let base = pascal
         .strip_suffix("Middleware")
         .unwrap_or(&pascal)
         .to_string();
 
-    let fn_name   = base.to_snake_case();
+    let fn_name = base.to_snake_case();
     let file_stem = fn_name.clone();
     (fn_name, file_stem)
 }
@@ -87,8 +89,7 @@ fn find_project_root() -> Result<PathBuf> {
     let mut current = std::env::current_dir()?;
     loop {
         let has_cargo = current.join("Cargo.toml").exists();
-        let has_env   = current.join(".env").exists()
-            || current.join(".env.example").exists();
+        let has_env = current.join(".env").exists() || current.join(".env.example").exists();
         if has_cargo && has_env {
             return Ok(current);
         }

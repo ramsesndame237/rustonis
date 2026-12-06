@@ -16,19 +16,25 @@ use http::StatusCode;
 /// // Use in an Axum handler: async fn handler() -> HtmlResponse { … }
 /// ```
 pub struct HtmlResponse {
-    html:   String,
+    html: String,
     status: StatusCode,
 }
 
 impl HtmlResponse {
     /// 200 OK response.
     pub fn ok(html: impl Into<String>) -> Self {
-        Self { html: html.into(), status: StatusCode::OK }
+        Self {
+            html: html.into(),
+            status: StatusCode::OK,
+        }
     }
 
     /// Response with a custom status code.
     pub fn with_status(html: impl Into<String>, status: StatusCode) -> Self {
-        Self { html: html.into(), status }
+        Self {
+            html: html.into(),
+            status,
+        }
     }
 
     /// Return the inner HTML string (useful for assertions in tests).

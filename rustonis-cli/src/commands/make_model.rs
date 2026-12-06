@@ -1,4 +1,7 @@
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use anyhow::{bail, Context, Result};
 use heck::{ToPascalCase, ToSnakeCase};
@@ -36,16 +39,19 @@ pub fn execute_model(name: &str, with_migration: bool) -> Result<()> {
 // ─── Génération du model ──────────────────────────────────────────────────────
 
 fn generate_model_file(
-    root: &PathBuf,
+    root: &Path,
     struct_name: &str,
     file_stem: &str,
     table_name: &str,
 ) -> Result<()> {
     let models_dir = root.join("src").join("app").join("models");
-    let file_path  = models_dir.join(format!("{file_stem}.rs"));
+    let file_path = models_dir.join(format!("{file_stem}.rs"));
 
     if file_path.exists() {
-        bail!("Le model {struct_name} existe déjà : {}", file_path.display());
+        bail!(
+            "Le model {struct_name} existe déjà : {}",
+            file_path.display()
+        );
     }
 
     fs::create_dir_all(&models_dir)
@@ -76,7 +82,7 @@ pub struct {struct_name} {{
 
 // ─── Génération de la migration ───────────────────────────────────────────────
 
-fn generate_migration_file(root: &PathBuf, table_name: &str) -> Result<()> {
+fn generate_migration_file(root: &Path, table_name: &str) -> Result<()> {
     let migrations_dir = root.join("database").join("migrations");
     fs::create_dir_all(&migrations_dir)
         .with_context(|| format!("Impossible de créer {}", migrations_dir.display()))?;
@@ -100,9 +106,7 @@ DROP TABLE {table_name};
     fs::write(&file_path, content)
         .with_context(|| format!("Impossible d'écrire {}", file_path.display()))?;
 
-    println!(
-        "  ✅ CREATED  database/migrations/{file_name}"
-    );
+    println!("  ✅ CREATED  database/migrations/{file_name}");
     Ok(())
 }
 
@@ -110,14 +114,11 @@ DROP TABLE {table_name};
 
 fn parse_name(name: &str) -> (String, String, String) {
     let pascal = name.to_pascal_case();
-    let base   = pascal
-        .strip_suffix("Model")
-        .unwrap_or(&pascal)
-        .to_string();
+    let base = pascal.strip_suffix("Model").unwrap_or(&pascal).to_string();
 
     let struct_name = base.clone();
-    let file_stem   = base.to_snake_case();
-    let table_name  = format!("{}s", file_stem);
+    let file_stem = base.to_snake_case();
+    let table_name = format!("{}s", file_stem);
 
     (struct_name, file_stem, table_name)
 }
@@ -126,8 +127,7 @@ fn find_project_root() -> Result<PathBuf> {
     let mut current = std::env::current_dir()?;
     loop {
         let has_cargo = current.join("Cargo.toml").exists();
-        let has_env   = current.join(".env").exists()
-            || current.join(".env.example").exists();
+        let has_env = current.join(".env").exists() || current.join(".env.example").exists();
         if has_cargo && has_env {
             return Ok(current);
         }
@@ -149,7 +149,7 @@ fn chrono_now() -> String {
         .unwrap_or_default()
         .as_secs();
     // Simple manual conversion (no chrono dep in CLI)
-    let (mut s, epoch) = (secs, 0u64);
+    let (s, epoch) = (secs, 0u64);
     let _ = epoch;
     // Use seconds-since-epoch formatted as a sortable timestamp approximation
     // For real timestamps, the project can add chrono — here we keep it simple.

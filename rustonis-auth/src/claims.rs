@@ -26,11 +26,7 @@ pub struct Claims {
 
 impl Claims {
     /// Build a new `Claims` that expires `expires_in` seconds from now.
-    pub fn new(
-        sub: impl Into<String>,
-        role: Option<impl Into<String>>,
-        expires_in: u64,
-    ) -> Self {
+    pub fn new(sub: impl Into<String>, role: Option<impl Into<String>>, expires_in: u64) -> Self {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()

@@ -132,33 +132,21 @@ fn main() {
             Generator::Controller { name, resource } => {
                 commands::make::execute_controller(&name, resource)
             }
-            Generator::Validator { name } => {
-                commands::make_validator::execute_validator(&name)
-            }
+            Generator::Validator { name } => commands::make_validator::execute_validator(&name),
             Generator::Model { name, migration } => {
                 commands::make_model::execute_model(&name, migration)
             }
-            Generator::Middleware { name } => {
-                commands::make_middleware::execute_middleware(&name)
-            }
-            Generator::Mailer { name } => {
-                commands::make_mailer::execute_mailer(&name)
-            }
-            Generator::View { name } => {
-                commands::make_view::execute_view(&name)
-            }
-            Generator::Job { name } => {
-                commands::make_job::execute_job(&name)
-            }
-            Generator::Ws { name } => {
-                commands::make_ws::execute_ws(&name)
-            }
+            Generator::Middleware { name } => commands::make_middleware::execute_middleware(&name),
+            Generator::Mailer { name } => commands::make_mailer::execute_mailer(&name),
+            Generator::View { name } => commands::make_view::execute_view(&name),
+            Generator::Job { name } => commands::make_job::execute_job(&name),
+            Generator::Ws { name } => commands::make_ws::execute_ws(&name),
         },
         Commands::Db { action } => match action {
-            DbAction::Migrate  => commands::db::execute_migrate(),
+            DbAction::Migrate => commands::db::execute_migrate(),
             DbAction::Rollback => commands::db::execute_rollback(),
-            DbAction::Fresh    => commands::db::execute_fresh(),
-            DbAction::Seed     => commands::db::execute_seed(),
+            DbAction::Fresh => commands::db::execute_fresh(),
+            DbAction::Seed => commands::db::execute_seed(),
         },
     };
 

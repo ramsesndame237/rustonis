@@ -143,9 +143,7 @@ mod tests {
     #[async_trait]
     impl ServiceProvider for CacheProvider {
         async fn register(&self, container: &mut Container) {
-            container.bind_transient(|| async {
-                Arc::new(CacheService { max_size: 1024 })
-            });
+            container.bind_transient(|| async { Arc::new(CacheService { max_size: 1024 }) });
         }
     }
 
@@ -160,8 +158,14 @@ mod tests {
             .await
             .unwrap();
 
-        assert!(REGISTER_CALLED.load(Ordering::SeqCst), "register() should have been called");
-        assert!(BOOT_CALLED.load(Ordering::SeqCst), "boot() should have been called");
+        assert!(
+            REGISTER_CALLED.load(Ordering::SeqCst),
+            "register() should have been called"
+        );
+        assert!(
+            BOOT_CALLED.load(Ordering::SeqCst),
+            "boot() should have been called"
+        );
         // Container fonctionnel
         let config: Arc<AppConfig> = container.make().await.unwrap();
         assert_eq!(config.name, "rustonis-test");

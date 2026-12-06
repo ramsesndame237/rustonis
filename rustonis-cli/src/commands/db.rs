@@ -1,5 +1,8 @@
 use anyhow::{bail, Context, Result};
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 // ─── Points d'entrée ──────────────────────────────────────────────────────────
 
@@ -73,7 +76,10 @@ pub fn execute_fresh() -> Result<()> {
         let pool = sqlx::AnyPool::connect(&db_url).await?;
         let migrator = rustonis_orm::Migrator::new(migrations_dir);
         let count = migrator.fresh(&pool).await?;
-        println!("  ✅ Base de données recréée, {} migration(s) appliquée(s).", count);
+        println!(
+            "  ✅ Base de données recréée, {} migration(s) appliquée(s).",
+            count
+        );
         Ok(())
     })
 }
@@ -85,10 +91,7 @@ pub fn execute_seed() -> Result<()> {
     let seeders_dir = project_root.join("database").join("seeders");
 
     if !seeders_dir.exists() {
-        bail!(
-            "Aucun dossier de seeds trouvé : {}",
-            seeders_dir.display()
-        );
+        bail!("Aucun dossier de seeds trouvé : {}", seeders_dir.display());
     }
 
     run_async(async move {
@@ -98,9 +101,7 @@ pub fn execute_seed() -> Result<()> {
         let mut entries: Vec<_> = fs::read_dir(&seeders_dir)
             .with_context(|| format!("Impossible de lire {}", seeders_dir.display()))?
             .filter_map(|e| e.ok())
-            .filter(|e| {
-                e.path().extension().and_then(|x| x.to_str()) == Some("sql")
-            })
+            .filter(|e| e.path().extension().and_then(|x| x.to_str()) == Some("sql"))
             .collect();
 
         entries.sort_by_key(|e| e.file_name());
@@ -134,8 +135,7 @@ fn find_project_root() -> Result<PathBuf> {
     let mut current = std::env::current_dir()?;
     loop {
         let has_cargo = current.join("Cargo.toml").exists();
-        let has_env   = current.join(".env").exists()
-            || current.join(".env.example").exists();
+        let has_env = current.join(".env").exists() || current.join(".env.example").exists();
         if has_cargo && has_env {
             return Ok(current);
         }
@@ -149,15 +149,15 @@ fn find_project_root() -> Result<PathBuf> {
     }
 }
 
-fn read_database_url(root: &PathBuf) -> Result<String> {
+fn read_database_url(root: &Path) -> Result<String> {
     // Try .env first
     let env_path = root.join(".env");
     if env_path.exists() {
         let content = fs::read_to_string(&env_path)?;
         for line in content.lines() {
             let line = line.trim();
-            if line.starts_with("DATABASE_URL=") {
-                return Ok(line["DATABASE_URL=".len()..].trim_matches('"').to_string());
+            if let Some(value) = line.strip_prefix("DATABASE_URL=") {
+                return Ok(value.trim_matches('"').to_string());
             }
         }
     }
