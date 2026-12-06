@@ -1,4 +1,4 @@
-use std::{fs, path::PathBuf};
+use std::{fs, path::Path};
 
 use super::make::find_project_root;
 use anyhow::{Context, Result};
@@ -45,7 +45,7 @@ fn generate_view(stem: &str) -> String {
     )
 }
 
-fn relative(root: &PathBuf, path: &PathBuf) -> String {
+fn relative(root: &Path, path: &Path) -> String {
     path.strip_prefix(root)
         .map(|p| p.display().to_string())
         .unwrap_or_else(|_| path.display().to_string())

@@ -1,4 +1,7 @@
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use anyhow::{bail, Context, Result};
 use heck::{ToPascalCase, ToSnakeCase};
@@ -25,7 +28,7 @@ pub fn execute_middleware(name: &str) -> Result<()> {
 
 // ─── Génération ───────────────────────────────────────────────────────────────
 
-fn generate_middleware_file(root: &PathBuf, fn_name: &str, file_stem: &str) -> Result<()> {
+fn generate_middleware_file(root: &Path, fn_name: &str, file_stem: &str) -> Result<()> {
     let dir = root.join("src").join("app").join("middleware");
     let file_path = dir.join(format!("{file_stem}.rs"));
 

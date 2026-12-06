@@ -89,7 +89,7 @@ pub fn confirmed(value: &str, confirmation: &str) -> bool {
 // ─── Enums ───────────────────────────────────────────────────────────────────
 
 /// La valeur fait partie de la liste autorisée.
-pub fn one_of<'a>(value: &str, allowed: &[&'a str]) -> bool {
+pub fn one_of(value: &str, allowed: &[&str]) -> bool {
     allowed.contains(&value)
 }
 

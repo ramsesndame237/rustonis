@@ -27,16 +27,9 @@ use crate::ViewError;
 /// let out = engine.render("hello.html", &ctx).unwrap();
 /// assert_eq!(out, "Hello World!");
 /// ```
+#[derive(Default)]
 pub struct ViewEngine {
     tera: Tera,
-}
-
-impl Default for ViewEngine {
-    fn default() -> Self {
-        Self {
-            tera: Tera::default(),
-        }
-    }
 }
 
 impl ViewEngine {

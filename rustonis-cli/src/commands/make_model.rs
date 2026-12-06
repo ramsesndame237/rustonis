@@ -1,4 +1,7 @@
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use anyhow::{bail, Context, Result};
 use heck::{ToPascalCase, ToSnakeCase};
@@ -36,7 +39,7 @@ pub fn execute_model(name: &str, with_migration: bool) -> Result<()> {
 // ─── Génération du model ──────────────────────────────────────────────────────
 
 fn generate_model_file(
-    root: &PathBuf,
+    root: &Path,
     struct_name: &str,
     file_stem: &str,
     table_name: &str,
@@ -79,7 +82,7 @@ pub struct {struct_name} {{
 
 // ─── Génération de la migration ───────────────────────────────────────────────
 
-fn generate_migration_file(root: &PathBuf, table_name: &str) -> Result<()> {
+fn generate_migration_file(root: &Path, table_name: &str) -> Result<()> {
     let migrations_dir = root.join("database").join("migrations");
     fs::create_dir_all(&migrations_dir)
         .with_context(|| format!("Impossible de créer {}", migrations_dir.display()))?;
@@ -146,7 +149,7 @@ fn chrono_now() -> String {
         .unwrap_or_default()
         .as_secs();
     // Simple manual conversion (no chrono dep in CLI)
-    let (mut s, epoch) = (secs, 0u64);
+    let (s, epoch) = (secs, 0u64);
     let _ = epoch;
     // Use seconds-since-epoch formatted as a sortable timestamp approximation
     // For real timestamps, the project can add chrono — here we keep it simple.

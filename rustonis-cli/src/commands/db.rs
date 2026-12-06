@@ -1,5 +1,8 @@
 use anyhow::{bail, Context, Result};
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 // ─── Points d'entrée ──────────────────────────────────────────────────────────
 
@@ -146,15 +149,15 @@ fn find_project_root() -> Result<PathBuf> {
     }
 }
 
-fn read_database_url(root: &PathBuf) -> Result<String> {
+fn read_database_url(root: &Path) -> Result<String> {
     // Try .env first
     let env_path = root.join(".env");
     if env_path.exists() {
         let content = fs::read_to_string(&env_path)?;
         for line in content.lines() {
             let line = line.trim();
-            if line.starts_with("DATABASE_URL=") {
-                return Ok(line["DATABASE_URL=".len()..].trim_matches('"').to_string());
+            if let Some(value) = line.strip_prefix("DATABASE_URL=") {
+                return Ok(value.trim_matches('"').to_string());
             }
         }
     }

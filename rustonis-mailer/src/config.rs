@@ -47,9 +47,21 @@ impl MailConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::{Mutex, MutexGuard};
+
+    /// Environment variables are process-global and `cargo test` runs tests in
+    /// parallel: every test touching `MAIL_*` must hold this lock.
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+    fn env_lock() -> MutexGuard<'static, ()> {
+        ENV_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
 
     #[test]
     fn test_from_env_with_required_var() {
+        let _guard = env_lock();
         std::env::set_var("MAIL_FROM_ADDRESS", "app@example.com");
         std::env::remove_var("MAIL_HOST");
         std::env::remove_var("MAIL_PORT");
@@ -65,6 +77,7 @@ mod tests {
 
     #[test]
     fn test_from_env_missing_required_returns_error() {
+        let _guard = env_lock();
         std::env::remove_var("MAIL_FROM_ADDRESS");
         let result = MailConfig::from_env();
         assert!(result.is_err());
@@ -76,6 +89,7 @@ mod tests {
 
     #[test]
     fn test_from_env_custom_port() {
+        let _guard = env_lock();
         std::env::set_var("MAIL_FROM_ADDRESS", "app@example.com");
         std::env::set_var("MAIL_PORT", "465");
         let config = MailConfig::from_env().unwrap();
@@ -85,6 +99,7 @@ mod tests {
 
     #[test]
     fn test_from_env_invalid_port_returns_error() {
+        let _guard = env_lock();
         std::env::set_var("MAIL_FROM_ADDRESS", "app@example.com");
         std::env::set_var("MAIL_PORT", "notanumber");
         let result = MailConfig::from_env();

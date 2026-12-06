@@ -18,7 +18,7 @@ struct Entry {
 
 impl Entry {
     fn is_expired(&self) -> bool {
-        self.expires_at.map_or(false, |exp| Instant::now() > exp)
+        self.expires_at.is_some_and(|exp| Instant::now() > exp)
     }
 }
 
@@ -86,7 +86,7 @@ impl CacheStore for InMemoryStore {
 
     async fn has(&self, key: &str) -> bool {
         let map = self.map.read().await;
-        map.get(key).map_or(false, |e| !e.is_expired())
+        map.get(key).is_some_and(|e| !e.is_expired())
     }
 
     async fn flush(&self) -> Result<(), CacheError> {
