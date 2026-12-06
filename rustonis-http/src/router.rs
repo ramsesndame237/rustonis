@@ -13,12 +13,16 @@ use crate::{
 /// pub fn register(router: &mut Router) {
 ///     router.get("/", HomeController::index);
 ///
-///     router.group("/api/v1", |r| {
-///         r.get("/users", UsersController::index);
-///         r.get("/users/{id}", UsersController::show);
-///         r.post("/users", UsersController::store).middleware(require_json);
-///     })
-///     .middleware(RateLimit::new(100, Duration::from_secs(60)));
+/// pub fn register() -> Router {
+///     Router::new()
+///         .get("/", HomeController::index)
+///         .group("/api/v1", |r| {
+///             r.get("/users", UsersController::index)
+///              .post("/users", UsersController::create)
+///              .get("/users/{id}", UsersController::show)
+///              .put("/users/{id}", UsersController::update)
+///              .delete("/users/{id}", UsersController::destroy)
+///         })
 /// }
 /// ```
 ///

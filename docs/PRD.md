@@ -81,12 +81,14 @@ Identiques à AdonisJS, traduits pour Rust :
 
 ### Décision Architecturale : Variante C retenue
 
-Rustonis utilise **Axum comme HTTP engine** mais construit un **IoC Container souverain**
+Rustonis construit **sa propre couche HTTP sur hyper + tokio** (voir
+[ADR-004](adr/ADR-004-moteur-http-maison.md)), un **IoC Container souverain**
 et mise tout sur le **CLI first** (Rustonis CLI = Ace).
 
 **Justification :**
 - L'IoC Container est le cœur philosophique d'AdonisJS — il faut en avoir un souverain
-- Axum est la fondation la moins opinionated → contraintes minimales imposées
+- Le cœur HTTP (contexte, routeur, middlewares) porte l'identité du framework → il est écrit par Rustonis ;
+  seuls le protocole (hyper) et le runtime (tokio) sont délégués
 - Le CLI est le premier contact développeur → investir tôt crée l'effet "wow"
 
 ### Mapping AdonisJS → Rustonis
@@ -320,7 +322,7 @@ Basé sur les issues GitHub AdonisJS les plus votées et le feedback communautai
 
 ### ADR-001 : Axum comme HTTP Engine
 
-**Statut :** Accepté
+**Statut :** Remplacé par [ADR-004 — Moteur HTTP maison sur hyper + tokio](adr/ADR-004-moteur-http-maison.md)
 
 **Décision :** Utiliser Axum comme couche HTTP. Rustonis gère IoC, ORM, Auth, CLI.
 
